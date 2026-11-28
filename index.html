@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.44';
+  const APP_VERSION = '2.45';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -5445,8 +5445,19 @@ function mostrarConfirmScreen() {
   if (csSinConfBtn) csSinConfBtn.style.display = '';
 }
 
+function confirmarNoVoy() {
+  return showConfirm('Si no venís, ya no entrás en la cuenta ni en la carne. ¿Seguro que no vas?', { title: '¿SEGURO QUE NO VAS?', icon: '😔', okText: 'SÍ, NO VOY', cancelText: 'ME ARREPENTÍ' });
+}
+const claveParejaPrev = n => 'asado_pp_' + (S.event?.id || '') + '_' + n.toLowerCase();
+function parejaPrev(n) { try { const j = JSON.parse(localStorage.getItem(claveParejaPrev(n)) || 'null'); return j && j.con_pareja ? j : null; } catch (e) { return null; } }
 // Pregunta "¿viene con pareja?" (+ nombre). Devuelve {con_pareja, pareja_nombre}, o null si se arrepintió.
 async function preguntarPareja(nombre) {
+  // Si antes tenía pareja anotada y la sacó al decir "no voy", se la ofrecemos de nuevo sin volver a tipear
+  const prev = getRsvp(nombre) !== 'si' ? parejaPrev(nombre) : null;
+  if (prev) {
+    const igual = await showConfirm('Antes tenías anotada a ' + (prev.pareja_nombre || 'tu pareja') + '. ¿Viene con vos?', { title: '👨‍👩‍👧 ASADO FAMILIAR', icon: '💑', okText: 'SÍ, CON ' + (prev.pareja_nombre || 'PAREJA').toUpperCase().slice(0, 14), cancelText: 'OTRA / SOLO/A' });
+    if (igual) return { con_pareja: true, pareja_nombre: prev.pareja_nombre || '' };
+  }
   const para = nombre && nombre.toLowerCase() !== (me||'').toLowerCase() ? '¿' + nombre + ' viene con pareja?' : '¿Vas a venir con tu pareja?';
   const conPareja = await showConfirm(para, { title: '👨‍👩‍👧 ASADO FAMILIAR', icon: '💑', okText: 'SÍ, CON PAREJA', cancelText: 'VA SOLO/A' });
   let parejaNombre = '';
@@ -5481,6 +5492,7 @@ async function cambiarAsistencia() {
   if (asistenciaBloqueada()) { toast('🔒 Las cuentas ya están cerradas: solo el admin puede cambiar la asistencia', 'var(--red)', 4000); return; }
   const actual = getRsvp(me);
   const nuevoRsvp = actual === 'si' ? 'no' : 'si';
+  if (nuevoRsvp === 'no' && !(await confirmarNoVoy())) return;
   let info = null;
   if (nuevoRsvp === 'si' && S.event.tipo === 'familiar') { info = await preguntarPareja(me); if (!info) return; }
   await upsertRsvp(me, nuevoRsvp, info);
@@ -5813,18 +5825,11 @@ function startAutoRefresh() {
 // ══ CONFIRMACIÓN ASISTENCIA ════════════════════════
 async function confirmarAsistencia(resp) {
   if (asistenciaBloqueada()) { toast('🔒 Las cuentas ya están cerradas: solo el admin puede cambiar la asistencia', 'var(--red)', 4000); return; }
+  if (resp === 'no' && getRsvp(me) === 'si' && !(await confirmarNoVoy())) return;
   let parejaInfo = null;
-  // Si este asado está marcado como "familiar", antes de anotar un "sí" pregunto
-  // si viene con pareja (y el nombre), para tener la cabeza de cantidad real.
   if (resp === 'si' && S.event?.tipo === 'familiar') {
-    const conPareja = await showConfirm('¿Vas a venir con tu pareja?', { title: '👨‍👩‍👧 ASADO FAMILIAR', icon: '💑', okText: 'SÍ, CON PAREJA', cancelText: 'VOY SOLO/A' });
-    let parejaNombre = '';
-    if (conPareja) {
-      const nombre = await showPrompt('Nombre de tu pareja', getRsvpParejaNombre(me), { title: '¿CÓMO SE LLAMA?', placeholder: 'Nombre...' });
-      if (nombre === null) return; // se arrepintió, no confirmo nada todavía
-      parejaNombre = nombre.trim();
-    }
-    parejaInfo = { con_pareja: conPareja, pareja_nombre: parejaNombre };
+    parejaInfo = await preguntarPareja(me);
+    if (!parejaInfo) return; // se arrepintió, no confirmo nada todavía
   }
   await upsertRsvp(me, resp, parejaInfo);
   toast(resp==='si'?'🔥 ¡Nos vemos en el asado!':'😔 La próxima crack');
@@ -5839,6 +5844,7 @@ async function upsertRsvp(name, resp, parejaInfo) {
   const conPareja = parejaInfo?.con_pareja || false;
   const parejaNombre = parejaInfo?.pareja_nombre || null;
   const existing = S.rsvp[name.toLowerCase()];
+  if (resp === 'no' && existing?.con_pareja) { try { localStorage.setItem(claveParejaPrev(name), JSON.stringify({ con_pareja: true, pareja_nombre: existing.pareja_nombre || '' })); } catch (e) {} }
   const base = {rsvp: resp, rsvp_at: new Date().toISOString(), set_by: me};
   const guardar = (extra) => existing?.id
     ? sb.from('rsvp').update({...base, ...extra}).eq('id', existing.id)
