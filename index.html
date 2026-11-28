@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.47';
+  const APP_VERSION = '2.48';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -256,10 +256,20 @@ body {
 
 .tabs{display:flex;background:var(--smoke);border-top:1px solid var(--rim);position:fixed;left:0;right:0;bottom:0;z-index:150;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 -2px 16px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:1;padding:9px 2px 7px;text-align:center;font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-top:2px solid transparent;transition:all .2s}
+.tab{flex:1;padding:9px 2px 7px;text-align:center;font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-top:2px solid transparent;transition:color .15s,border-color .15s}
 .tab.active{color:var(--fire);border-top-color:var(--fire)}
 .tab .ti{font-size:18px;display:block;margin-bottom:2px;transition:transform .2s}
 .tab.active .ti{transform:translateY(-1px) scale(1.08)}
+#mas-menu{display:none;position:fixed;right:8px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:160;background:var(--smoke);border:1px solid var(--rim);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:6px;min-width:170px;animation:panelIn .16s ease-out}
+#mas-menu.open{display:block}
+.mas-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:10px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text);cursor:pointer;position:relative}
+.mas-item span{font-size:20px}
+.mas-item:active,.mas-item.active{background:rgba(245,197,66,.12);color:var(--fire)}
+#tab-mas{position:relative}
+#tab-mas.dot::after{content:'';position:absolute;top:6px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--smoke)}
+/* fluidez: sin demora de 300ms ni flash gris al tocar, scroll sin rebote hacia la página de atrás */
+html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .panel{display:none;padding:12px 12px calc(78px + env(safe-area-inset-bottom,0px))}
 .panel.active{display:block;animation:panelIn .22s ease-out}
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -534,8 +544,11 @@ body {
     <div class="tab" onclick="showTab('menu')"  ><span class="ti">🍖</span>Menú</div>
     <div class="tab" onclick="showTab('gastos')"><span class="ti">💰</span>Gastos</div>
     <div class="tab" onclick="showTab('carne')"><span class="ti">🥩</span>Carne</div>
-    <div class="tab" onclick="showTab('locker')"><span class="ti">🔒</span>Locker</div>
-    <div class="tab" onclick="showTab('sugerencias')"><span class="ti">💡</span>Ideas</div>
+    <div class="tab" id="tab-mas" onclick="toggleMas(event)"><span class="ti">⋯</span>Más</div>
+  </div>
+  <div id="mas-menu" onclick="event.stopPropagation()">
+    <div class="mas-item" onclick="showTab('locker')"><span>🔒</span>Locker</div>
+    <div class="mas-item" onclick="showTab('sugerencias')"><span>💡</span>Ideas</div>
   </div>
 
   <!-- OVERVIEW -->
@@ -2368,10 +2381,15 @@ async function borrarFechaEspecial(id) {
 // ══ TABS ══════════════════════════════════════════
 function showTab(t) {
   if (isInvitado() && !isAdmin() && ['tareas','gastos','carne'].includes(t)) return;
-  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  cerrarMas();
+  document.querySelectorAll('.tab,.mas-item').forEach(e=>e.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(e=>e.classList.remove('active'));
-  document.querySelector(`[onclick="showTab('${t}')"]`).classList.add('active');
+  document.querySelector(`[onclick="showTab('${t}')"]`)?.classList.add('active');
+  if (t === 'locker' || t === 'sugerencias') document.getElementById('tab-mas')?.classList.add('active');
   document.getElementById(`panel-${t}`).classList.add('active');
+  window.scrollTo(0, 0);
+  if (t==='tareas') renderTasks();
+  if (t==='menu') renderMenu();
   if (t==='ws') { setTimeout(()=>renderWS(), 50); }
   if (t==='votos') { renderVotaciones(); }
   if (t==='carne') calcularCarne();
@@ -2379,8 +2397,12 @@ function showTab(t) {
   if (t==='stats') renderStats();
   if (t==='locker') renderLockerPanel();
   if (t==='sugerencias') { renderSugerencias(); clearMencionesBadge(); }
-  if (t==='gastos') fetchAll().then(()=>renderGastos());
+  if (t==='gastos') { renderGastos(); fetchAll().then(()=>renderGastos()); }   // se ve al instante y se refresca en segundo plano
 }
+function toggleMas(e) { e?.stopPropagation(); document.getElementById('mas-menu')?.classList.toggle('open'); }
+function cerrarMas() { document.getElementById('mas-menu')?.classList.remove('open'); }
+document.addEventListener('click', e => { if (!e.target.closest('#mas-menu') && !e.target.closest('#tab-mas')) cerrarMas(); });
+function actualizarPuntoMas() { document.getElementById('tab-mas')?.classList.toggle('dot', !!document.querySelector('#mas-menu .mention-badge')); }
 function tf(id) {
   const el = document.getElementById(id); if (!el) return;
   el.classList.toggle('open');
@@ -2821,10 +2843,11 @@ async function checkMenciones() {
     const badge = document.createElement('span');
     badge.className = 'mention-badge';
     badge.textContent = nuevas.length;
-    badge.style.cssText = 'background:var(--red);color:white;border-radius:50%;font-size:9px;padding:1px 5px;position:absolute;top:-2px;right:-4px;font-weight:700;line-height:1.4';
+    badge.style.cssText = 'background:var(--red);color:white;border-radius:50%;font-size:10px;padding:1px 6px;margin-left:auto;font-weight:700;line-height:1.4';
     tabIdeas.style.position = 'relative';
     tabIdeas.appendChild(badge);
   }
+  actualizarPuntoMas();
 
   // Toast con la primera mención nueva (solo una vez por sesión, no repetir en cada refresh)
   window._mencionesToasteadas = window._mencionesToasteadas || new Set();
@@ -2839,6 +2862,7 @@ function clearMencionesBadge() {
   if (!me) return;
   const tabIdeas = document.querySelector('[onclick="showTab(\'sugerencias\')"]');
   if (tabIdeas) tabIdeas.querySelector('.mention-badge')?.remove();
+  actualizarPuntoMas();
   // Marcar todas como vistas
   sb.from('sugerencias').select('id').eq('active', true).contains('menciones', [me])
     .then(({ data }) => {
@@ -5520,11 +5544,13 @@ function renderAll() {
   renderCumples();
   renderHeader();
   avisarCumplesAdmin();
-  renderGastos();
-  renderTasks();
-  renderMenu();
-  renderWS();
-  renderVotaciones();
+  // Los paneles que no se están viendo se dibujan recién al entrar (showTab): menos trabajo en cada actualización
+  const act = document.querySelector('.panel.active')?.id.replace('panel-','') || 'overview';
+  if (act === 'gastos') renderGastos();
+  if (act === 'tareas') renderTasks();
+  if (act === 'menu') renderMenu();
+  if (act === 'ws') renderWS();
+  if (act === 'votos') renderVotaciones();
   populateSel();
   setTimeout(checkMenciones, 1500);
 
@@ -5825,8 +5851,10 @@ function startAutoRefresh() {
       location.reload();
       return;
     }
+    if (document.hidden) return;   // app en segundo plano: no gastamos batería ni datos
     fetchAll();
   }, 30000);
+  if (!window._visFetch) { window._visFetch = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && me) fetchAll(); }); }
 }
 
 // ══ AUTOCOMPLETE NOMBRE ═══════════════════════════
