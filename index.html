@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.45';
+  const APP_VERSION = '2.47';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -2420,6 +2420,7 @@ const bal      = n => paid(n)-parteDe(n);
 const TOLERANCIA_SALDO = 500;
 
 async function addExpense() {
+  if (asistenciaBloqueada()) { toast('🔒 Las cuentas están cerradas: los gastos solo los modifica el admin', 'var(--red)', 4000); return; }
   const desc=document.getElementById('fedesc').value.trim();
   const amt=montoNumerico('feamt');
   if (!desc||isNaN(amt)||amt<=0) { toast('Completá los campos','var(--red)'); return; }
@@ -4002,6 +4003,8 @@ function openEditExpense(id) {
 }
 
 async function saveEditExpense() {
+  if (asistenciaBloqueada()) { toast('🔒 Las cuentas están cerradas: los gastos solo los modifica el admin', 'var(--red)', 4000); return; }
+
   const id    = parseInt(document.getElementById('edit-exp-id').value);
   const desc  = document.getElementById('edit-exp-desc').value.trim();
   const amt   = montoNumerico('edit-exp-amt');
@@ -4015,6 +4018,7 @@ async function saveEditExpense() {
 }
 
 async function deleteExpense() {
+  if (asistenciaBloqueada()) { toast('🔒 Las cuentas están cerradas: los gastos solo los modifica el admin', 'var(--red)', 4000); return; }
   const id = parseInt(document.getElementById('edit-exp-id').value);
   closeModal('modal-edit-expense');
   const fila = S.expenses.find(x => x.id === id);
@@ -5777,11 +5781,14 @@ async function editarAliasParticipante(nombre) {
 }
 
 async function cerrarCuentasAll() {
-  if (!(await showConfirm('Todos los usuarios verán la pantalla de GASTOS al entrar hasta que cierres el estado.', { title: '¿CERRAR CUENTAS?', icon: '🔒' }))) return;
+  if (!S.event?.recaudador) { toast('⚠️ Antes de cerrar, elegí quién recauda (Cerrar cuentas → Recaudador)', 'var(--red)', 5000); return; }
+  if (!S.expenses.length) { toast('⚠️ No hay gastos cargados: no hay nada que cerrar', 'var(--red)', 5000); return; }
+  if (!(await showConfirm('Todos verán la pantalla de GASTOS al entrar. Desde ahora solo el admin podrá cambiar asistencias, parejas y gastos, así el total no se mueve.', { title: '¿CERRAR CUENTAS?', icon: '🔒' }))) return;
   toast('⏳ Cerrando cuentas...', 'var(--fire)', 2500);
   S.cuentasAbiertas = true; // reflejar el cambio ya mismo en tu propia pantalla, sin esperar la red
   try {
-    await sb.from('app_config').upsert({ key: 'cuentas_abiertas_'+S.event.id, value: 'true' });
+    const { error: errC } = await sb.from('app_config').upsert({ key: 'cuentas_abiertas_'+S.event.id, value: 'true' });
+    if (errC) throw errC;
     toast('💰 Cuentas cerradas — todos verán Gastos al entrar', 'var(--fire)', 4000);
     sb.channel('rt-all').send({ type: 'broadcast', event: 'cerrar_cuentas', payload: {} });
   } catch(e) {
@@ -5791,8 +5798,9 @@ async function cerrarCuentasAll() {
 }
 
 async function reabrirCuentas() {
+  const { error: errR } = await sb.from('app_config').upsert({ key: 'cuentas_abiertas_'+S.event.id, value: 'false' });
+  if (errR) { toast('❌ No se pudo reabrir: ' + (errR.message || 'error'), 'var(--red)', 5000); return; }
   S.cuentasAbiertas = false;
-  await sb.from('app_config').upsert({ key: 'cuentas_abiertas_'+S.event.id, value: 'false' });
   window._cuentasAvisado = false; // para que si se vuelve a cerrar, el toast avise de nuevo
   toast('✅ Cuentas reabiertas — vuelve a mostrarse Inicio normal', 'var(--green)');
   renderGastos();
@@ -7016,13 +7024,14 @@ async function registrarPago(payer, amount, method, receiver) {
     toast('❌ El que pagó y el que cobra no pueden ser la misma persona', 'var(--red)');
     return;
   }
-  await sb.from('payments').insert({
+  const { error: errP } = await sb.from('payments').insert({
     event_id: S.event.id,
     payer: payer,
     amount: parseFloat(amount),
     method: method,
     receiver: receiver
   });
+  if (errP) { toast('❌ No se pudo registrar el pago: ' + (errP.message || 'error'), 'var(--red)', 5000); return; }
   await renderCuentas();
   toast('✅ Pago registrado!', 'var(--green)');
 }
@@ -7158,6 +7167,8 @@ async function elegirRecaudador() {
   }
 }
 
+const avCuenta = (n, bg) => '<div style="width:34px;height:34px;border-radius:50%;background:' + (bg || 'var(--smoke)') + ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;border:1px solid var(--rim)">' + (n || '?').trim().charAt(0).toUpperCase() + '</div>';
+
 async function renderCuentas() {
   const el = document.getElementById('cuentas-resumen');
   if (!el) return;
@@ -7270,12 +7281,13 @@ async function renderCuentas() {
         '<span style="color:var(--muted)">Resta</span><span style="color:var(--red);font-weight:700">' + fmt(falta) + '</span>' +
       '</div></div>' : '';
 
-    return '<div style="padding:11px 13px;border-bottom:1px solid var(--rim)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-        '<span style="font-weight:700;text-transform:uppercase">' + p.toUpperCase() + '</span>' +
-        '<span style="font-size:12px;color:var(--red)">' + (misPagos.length ? 'RESTA ' : 'DEBE ') + fmt(falta) + '</span>' +
+    return '<div style="padding:12px 13px;border-bottom:1px solid var(--rim)">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+        avCuenta(p, 'rgba(231,76,60,.15)') +
+        '<div style="flex:1;min-width:0"><div style="font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + p.toUpperCase() + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:1px">Su parte ' + fmt(pp) + (puso > 0 ? ' · Puso ' + fmt(puso) : '') + (misPagos.length ? ' · Pagó ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div></div>' +
+        '<div style="text-align:right"><div style="font-family:Bebas Neue,cursive;font-size:22px;line-height:1;color:var(--red)">' + fmt(falta) + '</div><div style="font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px">' + (misPagos.length ? 'resta' : 'debe') + '</div></div>' +
       '</div>' +
-      ((misPagos.length || puso > 0) ? '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px">Su parte ' + fmt(pp) + (puso > 0 ? ' · Puso ' + fmt(puso) + ' en gastos' : '') + (misPagos.length ? ' · Pagó ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div>' : '') +
       pagosHtml +
       (isAdmin() ? '<div style="display:flex;gap:7px">' +
         '<button onclick="abrirModalPago_btn(this)" data-payer="' + p + '" data-amount="' + Math.round(falta) + '" data-receiver="' + recaudador + '" style="flex:1;padding:9px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--fire),var(--ember));color:white;font-size:13px;font-weight:700;cursor:pointer">💰 REGISTRAR PAGO</button>' +
@@ -7289,12 +7301,13 @@ async function renderCuentas() {
     const totalP = misPagos.reduce((a,x) => a+x.amount, 0);
     const puestoP = paid(p);
     const medios = [...new Set(misPagos.map(x=>x.method))].map(m => m==='efectivo'?'💵':'📲').join('+');
-    return '<div style="padding:11px 13px;border-bottom:1px solid var(--rim);opacity:.75">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">' +
-        '<span style="font-weight:700;text-decoration:line-through;color:var(--muted);text-transform:uppercase">' + p.toUpperCase() + '</span>' +
-        '<span style="font-size:12px;color:var(--green);display:inline-flex;align-items:center;gap:6px"><span class="tick" style="width:18px;height:18px;font-size:11px">✓</span>SALDADO</span>' +
+    return '<div style="padding:10px 13px;border-bottom:1px solid var(--rim);background:rgba(39,174,96,.05)">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:3px">' +
+        avCuenta(p, 'rgba(39,174,96,.2)') +
+        '<span style="flex:1;font-weight:700;color:var(--muted);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + p.toUpperCase() + '</span>' +
+        '<span style="font-size:11px;font-weight:700;color:var(--green);display:inline-flex;align-items:center;gap:6px"><span class="tick" style="width:18px;height:18px;font-size:11px">✓</span>SALDADO</span>' +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted)">Su parte ' + fmt(esComensalCuenta(p)?pp:0) + (puestoP > 0 ? ' · Puso ' + fmt(puestoP) + ' en gastos' : '') + (totalP > 0 ? ' · Pagó ' + fmt(totalP) + ' ' + medios : '') + ' ' +
+      '<div style="font-size:11px;color:var(--muted);padding-left:44px">Su parte ' + fmt(esComensalCuenta(p)?pp:0) + (puestoP > 0 ? ' · Puso ' + fmt(puestoP) + ' en gastos' : '') + (totalP > 0 ? ' · Pagó ' + fmt(totalP) + ' ' + medios : '') + ' ' +
         (isAdmin() ? misPagos.map(x => '<span onclick="deshacerPago(' + x.id + ')" style="color:var(--muted);cursor:pointer;text-decoration:underline;margin-left:8px;font-size:10px">↩️ Deshacer</span>').join('') : '') +
       '</div>' +
     '</div>';
@@ -7303,12 +7316,14 @@ async function renderCuentas() {
   // Quienes pusieron más que su parte: el recaudador les devuelve la diferencia
   const devHtml = aDevolver.map(({name:p, aFavor, puso}) => {
     const misPagos = payments.filter(x => x.receiver.toLowerCase() === p.toLowerCase());
-    return '<div style="padding:11px 13px;border-bottom:1px solid var(--rim)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-        '<span style="font-weight:700;text-transform:uppercase">' + p.toUpperCase() + '</span>' +
-        '<span style="font-size:12px;color:var(--green)">A FAVOR ' + fmt(aFavor) + '</span>' +
+    return '<div style="padding:12px 13px;border-bottom:1px solid var(--rim)">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+        avCuenta(p, 'rgba(39,174,96,.2)') +
+        '<div style="flex:1;min-width:0"><div style="font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + p.toUpperCase() + '</div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:1px">' + (esComensalCuenta(p) ? 'Su parte ' + fmt(pp) : 'No confirmó, no paga parte') + ' · Puso ' + fmt(puso) + (misPagos.length ? ' · Ya cobró ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div></div>' +
+        '<div style="text-align:right"><div style="font-family:Bebas Neue,cursive;font-size:22px;line-height:1;color:var(--green)">' + fmt(aFavor) + '</div><div style="font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px">a favor</div></div>' +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px">' + (esComensalCuenta(p) ? 'Su parte ' + fmt(pp) : 'No confirmó, no paga parte') + ' · Puso ' + fmt(puso) + ' en gastos' + (misPagos.length ? ' · Ya cobró ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div>' +
+'</div>' +
       (isAdmin() ? '<button onclick="abrirModalPago_btn(this)" data-payer="' + recaudador + '" data-amount="' + Math.round(aFavor) + '" data-receiver="' + p + '" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--green);background:rgba(39,174,96,.12);color:var(--green);font-size:13px;font-weight:700;cursor:pointer">💸 REGISTRAR DEVOLUCIÓN</button>' : '') +
     '</div>';
   }).join('');
@@ -7335,6 +7350,18 @@ async function renderCuentas() {
     saldados: saldados.map(x => x.name),
     aDevolver: aDevolver.map(x => ({ name: x.name, aFavor: x.aFavor }))
   };
+  const pct = montoACircular > 0 ? Math.max(0, Math.min(100, Math.round(totalCobrado / montoACircular * 100))) : 100;
+  const progresoHtml = '<div style="padding:14px;border-radius:12px;margin-bottom:12px;background:linear-gradient(135deg,rgba(245,197,66,.10),rgba(39,174,96,.08));border:1px solid var(--rim)">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px">' +
+      '<div><div style="font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase">Falta juntar para ' + recaudador.toUpperCase() + '</div>' +
+      '<div style="font-family:Bebas Neue,cursive;font-size:34px;line-height:1;color:' + (totalPendiente > TOLERANCIA_SALDO ? 'var(--red)' : 'var(--green)') + '">' + (totalPendiente > TOLERANCIA_SALDO ? fmt(totalPendiente) : '¡COMPLETO! ✅') + '</div></div>' +
+      '<div style="text-align:right"><div style="font-family:Bebas Neue,cursive;font-size:26px;line-height:1;color:var(--gold)">' + pct + '%</div><div style="font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase">cobrado</div></div>' +
+    '</div>' +
+    '<div style="height:10px;border-radius:6px;background:var(--smoke);overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,var(--gold),var(--green));border-radius:6px;transition:width .4s"></div></div>' +
+    '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)">' +
+      '<span>✅ ' + fmt(totalCobrado) + ' de ' + fmt(montoACircular) + '</span>' +
+      '<span>' + pendientes.length + (pendientes.length === 1 ? ' persona falta' : ' personas faltan') + (aDevolver.length ? ' · ' + aDevolver.length + ' a devolver' : '') + '</span>' +
+    '</div></div>';
   el.innerHTML = stepper +
     recHtml +
     '<div style="padding:12px 13px;background:var(--ash);border-radius:10px;margin-bottom:12px">' +
@@ -7342,12 +7369,13 @@ async function renderCuentas() {
       '<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">' + (S.event?.tipo === 'familiar' ? 'PAREJAS / CONFIRMADOS' : 'CONFIRMADOS') + '</span><span style="font-weight:700">' + numP + '</span></div>' +
       '<div style="display:flex;justify-content:space-between"><span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">' + (S.event?.tipo === 'familiar' ? 'POR PAREJA' : 'POR PERSONA') + '</span><span style="font-weight:700;color:var(--gold)">' + fmt(pp) + '</span></div>' +
     '</div>' +
+    progresoHtml +
     (isAdmin() ? '<button onclick="abrirModalPago_btn(null)" style="width:100%;margin-bottom:12px;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--fire),var(--ember));color:white;font-size:14px;font-weight:700;cursor:pointer;font-family:Bebas Neue,cursive;letter-spacing:1px">➕ REGISTRAR PAGO</button>' : '') +
-    '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:10px 0 6px">💰 TODOS LE PAGAN A ' + recaudador.toUpperCase() + '</div>' +
+    '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:10px 0 6px">💰 PAGOS A ' + recaudador.toUpperCase() + ' · ' + pendientes.length + ' pendiente' + (pendientes.length === 1 ? '' : 's') + '</div>' +
     '<div style="border-radius:10px;overflow:hidden;border:1px solid var(--rim)">' + (deuHtml || '') + (saldHtml || '') +
       (!deuHtml && !saldHtml ? '<div style="padding:12px;text-align:center;color:var(--green)">✅ TODOS SALDADOS</div>' : '') +
     '</div>' +
-    (devHtml ? '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:14px 0 6px">💸 ' + recaudador.toUpperCase() + ' LES DEVUELVE (pusieron de más)</div><div style="border-radius:10px;overflow:hidden;border:1px solid var(--rim)">' + devHtml + '</div>' : '') +
+    (devHtml ? '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:14px 0 6px">💸 ' + recaudador.toUpperCase() + ' DEVUELVE A ' + aDevolver.length + ' (pusieron de más)</div><div style="border-radius:10px;overflow:hidden;border:1px solid var(--rim)">' + devHtml + '</div>' : '') +
     '<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--ash)">' +
       '<div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">A JUNTAR PARA ' + recaudador.toUpperCase() + '</span><span style="font-weight:700;color:var(--gold)">' + fmt(montoACircular) + '</span></div>' +
       '<div style="height:1px;background:var(--rim);margin:4px 0 6px"></div>' +
