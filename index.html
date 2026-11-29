@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.54';
+  const APP_VERSION = '2.55';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -179,7 +179,7 @@
 /* ── MODO CLARO (se activa con data-modo="claro": tema Claro o Automático con el celular en claro) ── */
 [data-modo="claro"] body { background: var(--coal); }
 [data-modo="claro"] .hdr { background: linear-gradient(180deg,#DDE1FF,#F4F5FF) !important; border-bottom-color: var(--rim); box-shadow: 0 2px 14px rgba(70,80,160,.12) !important; }
-[data-modo="claro"] .tabs { box-shadow: 0 -2px 16px rgba(70,80,160,.12); }
+[data-modo="claro"] .tabs { box-shadow: 0 6px 22px rgba(70,80,160,.25); }
 [data-modo="claro"] .ov-card, [data-modo="claro"] .card { box-shadow: 0 2px 10px rgba(70,80,160,.08); }
 [data-modo="claro"] #mas-menu, [data-modo="claro"] #user-menu { box-shadow: 0 8px 26px rgba(70,80,160,.22); }
 [data-modo="claro"] #login-screen { background: radial-gradient(ellipse at 50% 0%,rgba(91,184,232,.25) 0%,transparent 60%), var(--coal) !important; }
@@ -278,13 +278,14 @@ body {
 .abtn:hover{border-color:var(--fire);color:var(--fire)}
 .abtn.red{border-color:rgba(231,76,60,.4);color:var(--red)}
 
-.tabs{display:flex;background:var(--smoke);border-top:1px solid var(--rim);position:fixed;left:0;right:0;bottom:0;z-index:150;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 -2px 16px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{display:flex;gap:2px;background:var(--smoke);border:1px solid var(--rim);border-radius:26px;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:150;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:5px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:1;padding:9px 2px 7px;text-align:center;font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-top:2px solid transparent;transition:color .15s,border-color .15s}
-.tab.active{color:var(--fire);border-top-color:var(--fire)}
+.tab{flex:1;position:relative;isolation:isolate;padding:8px 2px 6px;border-radius:20px;text-align:center;font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:color .15s}
+.tab.active{color:var(--fire)}
+.tab.active::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--fire);opacity:.14;z-index:-1;pointer-events:none}
 .tab .ti{font-size:18px;display:block;margin-bottom:2px;transition:transform .2s}
 .tab.active .ti{transform:translateY(-1px) scale(1.08)}
-#mas-menu{display:none;position:fixed;right:8px;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:160;background:var(--smoke);border:1px solid var(--rim);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:6px;min-width:170px;animation:panelIn .16s ease-out}
+#mas-menu{display:none;position:fixed;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:160;background:var(--smoke);border:1px solid var(--rim);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:6px;min-width:170px;animation:panelIn .16s ease-out}
 #mas-menu.open{display:block}
 .mas-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:10px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text);cursor:pointer;position:relative}
 .mas-item span{font-size:20px}
@@ -294,7 +295,7 @@ body {
 /* fluidez: sin demora de 300ms ni flash gris al tocar, scroll sin rebote hacia la página de atrás */
 html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
 button,.tab,.mas-item,[onclick]{touch-action:manipulation}
-.panel{display:none;padding:12px 12px calc(78px + env(safe-area-inset-bottom,0px))}
+.panel{display:none;padding:12px 12px calc(96px + env(safe-area-inset-bottom,0px))}
 .panel.active{display:block;animation:panelIn .22s ease-out}
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .sk{background:linear-gradient(90deg,var(--ash) 25%,var(--rim) 50%,var(--ash) 75%);background-size:200% 100%;animation:skShine 1.2s linear infinite;border-radius:12px}
@@ -415,12 +416,12 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .modal-close{background:var(--ash);border:1px solid var(--rim);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--muted);font-size:14px}
 
 /* UTILS */
-.toast{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--green);color:white;padding:9px 20px;border-radius:16px;font-weight:600;font-size:13px;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;max-width:88vw;width:max-content;white-space:pre-wrap;text-align:center;line-height:1.4}
+.toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--green);color:white;padding:9px 20px;border-radius:16px;font-weight:600;font-size:13px;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;max-width:88vw;width:max-content;white-space:pre-wrap;text-align:center;line-height:1.4}
 .toast.show{opacity:1}
 .empty{text-align:center;padding:26px 14px;color:var(--muted);font-size:13px}
 .empty .em{font-size:36px;margin-bottom:7px}
 .empty-btn{margin-top:12px;padding:9px 18px;border-radius:10px;border:1px solid var(--fire);background:rgba(245,197,24,.1);color:var(--fire);font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;font-family:inherit}
-.toast-undo{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--smoke);color:var(--text);border:1px solid var(--rim);padding:8px 8px 8px 16px;border-radius:16px;font-weight:600;font-size:13px;z-index:1000;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw;width:max-content}
+.toast-undo{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--smoke);color:var(--text);border:1px solid var(--rim);padding:8px 8px 8px 16px;border-radius:16px;font-weight:600;font-size:13px;z-index:1000;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw;width:max-content}
 .toast-undo button{padding:7px 14px;border-radius:10px;border:none;background:var(--fire);color:#000;font-weight:800;font-size:12px;cursor:pointer;text-transform:uppercase;font-family:inherit}
 .div{height:1px;background:var(--rim);margin:12px 0}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;cursor:pointer}
@@ -437,6 +438,37 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-hero-bar{position:relative;height:6px;border-radius:4px;background:rgba(0,0,0,.25);margin-top:16px;overflow:hidden}
 .ov-hero-bar-fill{height:100%;border-radius:4px;background:rgba(255,255,255,.85);box-shadow:0 0 6px rgba(255,255,255,.5);transition:width .4s}
 .ov-hero-loc{position:relative;font-size:11px;font-weight:700;letter-spacing:1px;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.3);margin-top:8px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v2.55 — Inicio inmersivo: countdown héroe, fondo por tipo de evento y orbes */
+.ov-hero{padding:30px 18px 20px;border-radius:22px;background:
+ radial-gradient(circle at 10% 24%,rgba(255,196,96,.34) 0 6px,transparent 13px),
+ radial-gradient(circle at 86% 18%,rgba(255,170,70,.30) 0 9px,transparent 18px),
+ radial-gradient(circle at 70% 70%,rgba(255,210,120,.26) 0 5px,transparent 11px),
+ radial-gradient(circle at 24% 82%,rgba(255,150,60,.28) 0 8px,transparent 16px),
+ radial-gradient(circle at 92% 58%,rgba(255,220,140,.22) 0 4px,transparent 9px),
+ radial-gradient(ellipse at 50% 118%,rgba(255,140,40,.45),transparent 62%),
+ linear-gradient(180deg,#1b0f0a 0%,#2b1409 60%,#3a1a08 100%)}
+.ov-hero.tipo-familiar{background:
+ radial-gradient(circle at 10% 24%,rgba(255,206,120,.36) 0 6px,transparent 13px),
+ radial-gradient(circle at 86% 18%,rgba(255,196,96,.30) 0 9px,transparent 18px),
+ radial-gradient(circle at 70% 70%,rgba(255,220,150,.26) 0 5px,transparent 11px),
+ radial-gradient(circle at 24% 82%,rgba(255,180,90,.26) 0 8px,transparent 16px),
+ radial-gradient(circle at 92% 58%,rgba(255,226,160,.22) 0 4px,transparent 9px),
+ radial-gradient(ellipse at 50% 118%,rgba(255,170,70,.32),transparent 62%),
+ linear-gradient(180deg,#070d22 0%,#0c1636 55%,#171a38 100%)}
+.ov-hero-eyebrow{font-size:12px;letter-spacing:4px;opacity:.85}
+.ov-hero-big{font-size:clamp(88px,38vw,150px);font-weight:800;letter-spacing:0;text-shadow:0 0 28px rgba(255,255,255,.45),0 0 70px rgba(255,200,120,.35)}
+.ov-hero-big{overflow:visible;text-overflow:clip}
+.ov-hero-big.sz-md{font-size:clamp(30px,12vw,52px);letter-spacing:1px}
+.ov-hero-caption{font-size:12px;letter-spacing:3px;opacity:.9;margin-top:6px}
+.ov-hero-bar{height:3px;margin-top:20px;background:rgba(255,255,255,.14)}
+.ov-hero-bar-fill{background:linear-gradient(90deg,#f5c542,#ffe9a8);box-shadow:0 0 8px rgba(245,197,66,.6)}
+.orbs{display:flex;justify-content:space-around;align-items:flex-start;gap:6px;text-align:center}
+.orb{cursor:pointer;flex:1;min-width:0}
+.orb-c{width:76px;height:76px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--oc);background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--oc) 30%,transparent),color-mix(in srgb,var(--oc) 6%,transparent) 70%);box-shadow:0 0 18px color-mix(in srgb,var(--oc) 40%,transparent),inset 0 0 14px color-mix(in srgb,var(--oc) 18%,transparent);transition:transform .15s}
+.orb:active .orb-c{transform:scale(.93)}
+.orb-n{font-size:30px;font-weight:800;line-height:1;color:var(--oc)}
+.orb-l{margin-top:8px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--oc)}
+.orb-pill{display:inline-block;padding:7px 16px;border-radius:999px;border:1px solid rgba(255,105,180,.4);background:rgba(255,105,180,.08);color:#ff69b4;font-size:12px;font-weight:700}
 .ov-title{font-family:var(--font-title);font-size:26px;letter-spacing:2px;margin-bottom:2px}
 .ov-date{font-size:12px;opacity:.85;margin-bottom:14px}
 .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -4463,7 +4495,7 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
     barraPct = total > 0 ? Math.max(0, Math.min(100, (hecho / total) * 100)) : 100;
   }
   const loc = S.event?.location ? '<div class="ov-hero-loc">📍 ' + S.event.location.toUpperCase() + '</div>' : '';
-  return '<div class="ov-hero">' +
+  return '<div class="ov-hero tipo-' + (S.event?.tipo === 'familiar' ? 'familiar' : 'normal') + '">' +
     '<div id="ov-clock" class="ov-hero-clock"></div>' +
     '<div class="ov-hero-bar"><div class="ov-hero-bar-fill" style="width:' + barraPct + '%"></div></div>' +
     loc +
@@ -4548,12 +4580,12 @@ function renderOvAsistencia(conf, noVan, sinResp) {
     ? '<div style="margin-top:8px;font-size:12px;color:var(--green);text-align:center;font-weight:700">✅ TODOS RESPONDIERON</div>' : '';
   const conParejaCount = S.event?.tipo === 'familiar' ? S.participants.filter(p=>p.active&&getRsvp(p.name)==='si'&&getRsvpConPareja(p.name)).length : 0;
   const parejaFooter = conParejaCount > 0
-    ? '<div style="margin-top:8px;font-size:12px;color:#ff69b4;text-align:center;font-weight:700">💑 ' + conParejaCount + ' van con pareja</div>' : '';
+    ? '<div style="text-align:center;margin-top:12px"><span class="orb-pill">💑 ' + conParejaCount + ' van con pareja</span></div>' : '';
   return '<div class="ov-card"><div class="ov-label">📊 Asistencia' + (S.event?.tipo==='familiar' ? ' <span style="font-size:10px;color:#ff69b4">👨‍👩‍👧 familiar</span>' : '') + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
-    '<div onclick="abrirAsistencia(\'si\')" style="cursor:pointer;padding:12px 8px;background:rgba(39,174,96,.15);border-radius:12px;border:2px solid rgba(39,174,96,.4)"><div style="font-size:32px;font-weight:800;color:var(--green);line-height:1">' + conf + '</div><div style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:600;margin-top:4px;opacity:.8">✅ VAN</div></div>' +
-    '<div onclick="abrirAsistencia(\'no\')" style="cursor:pointer;padding:12px 8px;background:rgba(231,76,60,.12);border-radius:12px;border:2px solid rgba(231,76,60,.35)"><div style="font-size:32px;font-weight:800;color:var(--red);line-height:1">' + noVan + '</div><div style="font-size:11px;color:var(--red);text-transform:uppercase;font-weight:600;margin-top:4px;opacity:.8">❌ NO VAN</div></div>' +
-    '<div onclick="abrirAsistencia(\'pendiente\')" style="cursor:pointer;padding:12px 8px;background:rgba(150,150,150,.1);border-radius:12px;border:2px solid rgba(150,150,150,.25)"><div style="font-size:32px;font-weight:800;color:var(--text);line-height:1">' + sinResp + '</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600;margin-top:4px">⏳ PENDIENTE</div></div>' +
+    '<div class="orbs">' +
+    '<div class="orb" style="--oc:var(--green)" onclick="abrirAsistencia(\'si\')"><div class="orb-c"><span class="orb-n">' + conf + '</span></div><div class="orb-l">Van</div></div>' +
+    '<div class="orb" style="--oc:var(--red)" onclick="abrirAsistencia(\'no\')"><div class="orb-c"><span class="orb-n">' + noVan + '</span></div><div class="orb-l">No van</div></div>' +
+    '<div class="orb" style="--oc:#f0a830" onclick="abrirAsistencia(\'pendiente\')"><div class="orb-c"><span class="orb-n">' + sinResp + '</span></div><div class="orb-l">Pendientes</div></div>' +
     '</div>' + footer + parejaFooter +
     '<button onclick="compartirResumenWhatsapp()" style="width:100%;margin-top:10px;padding:9px;border-radius:10px;border:1px solid rgba(37,211,102,.5);background:rgba(37,211,102,.1);color:#25D366;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase">📱 Compartir resumen por WhatsApp</button>' +
     '</div>';
