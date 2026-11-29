@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.48';
+  const APP_VERSION = '2.49';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -533,6 +533,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <button class="abtn" onclick="openSponsorModal()" style="border-color:rgba(74,144,226,.4);color:#4a90e2">🏆 Sponsor</button>
     <button class="abtn" onclick="openVotacionesAdmin()" style="border-color:rgba(39,174,96,.4);color:var(--green)">🗳️ Votaciones</button>
     <button class="abtn" onclick="restablecerTareas()" style="border-color:rgba(46,134,222,.4);color:#2e86de">🔄 Restablecer Tareas</button>
+    <button class="abtn" onclick="cambiarPinAdmin()" style="border-color:rgba(245,197,66,.5);color:var(--gold)">🔑 PIN admin</button>
     <button class="abtn red" onclick="forceLogoutAll()">🔐 CERRAR SESIONES</button>
     <button class="abtn red" onclick="newAsado()">🔥 Nuevo asado</button>
     <button class="abtn" onclick="publicarVersion()" style="border-color:rgba(91,184,232,.4);color:var(--club1)">📡 Publicar versión</button>
@@ -541,12 +542,12 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div class="tabs" id="tabs">
     <div class="tab active" onclick="showTab('overview')"><span class="ti">🏠</span>Inicio</div>
     <div class="tab" onclick="showTab('tareas')"><span class="ti">📋</span>Tareas</div>
-    <div class="tab" onclick="showTab('menu')"  ><span class="ti">🍖</span>Menú</div>
     <div class="tab" onclick="showTab('gastos')"><span class="ti">💰</span>Gastos</div>
-    <div class="tab" onclick="showTab('carne')"><span class="ti">🥩</span>Carne</div>
     <div class="tab" id="tab-mas" onclick="toggleMas(event)"><span class="ti">⋯</span>Más</div>
   </div>
   <div id="mas-menu" onclick="event.stopPropagation()">
+    <div class="mas-item" onclick="showTab('menu')"><span>🍖</span>Menú</div>
+    <div class="mas-item" onclick="showTab('carne')"><span>🥩</span>Carne</div>
     <div class="mas-item" onclick="showTab('locker')"><span>🔒</span>Locker</div>
     <div class="mas-item" onclick="showTab('sugerencias')"><span>💡</span>Ideas</div>
   </div>
@@ -1526,7 +1527,10 @@ async function doLogin() {
   localStorage.setItem('asado_user', v);
   localStorage.setItem('asado_login_ts', Date.now());
   // Admin entra siempre directo
-  if (v.toLowerCase() === ADMIN_USER.toLowerCase()) { entrarApp(v); return; }
+  if (v.toLowerCase() === ADMIN_USER.toLowerCase()) {
+    if (!(await pedirPinAdmin())) { localStorage.removeItem('asado_user'); localStorage.removeItem('asado_login_ts'); me = ''; document.getElementById('cname').value = ''; return; }
+    entrarApp(v); return;
+  }
   // Asegurar que los datos base (participantes, evento activo, rsvp) ya cargaron
   if (!S.event || !S.participants?.length) await fetchAll();
   // Verificar rsvp desde Supabase (fuente de verdad)
@@ -1706,9 +1710,114 @@ function logout(){
 }
 function confirmarLogout(){
   closeModal('modal-logout');
+  localStorage.removeItem(PIN_TOKEN);
   localStorage.removeItem('asado_user');
   localStorage.removeItem('asado_login_ts');
   location.reload();
+}
+
+
+// ══ PIN DE ADMIN ═══════════════════════════════════
+// El PIN se guarda como hash PBKDF2 (nunca en claro) en app_config['admin_pin']. Cada dispositivo
+// verificado guarda un token; al cambiar el PIN todos los dispositivos vuelven a pedirlo.
+const PIN_KEY = 'admin_pin', PIN_TOKEN = 'asado_admin_tok';
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+async function pinHash(pin, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256)));
+}
+async function leerPinGuardado() {
+  const { data, error } = await sb.from('app_config').select('value').eq('key', PIN_KEY).maybeSingle();
+  if (error) throw error;
+  return data?.value || null;
+}
+async function guardarPin(pin) {
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const val = salt + ':' + await pinHash(pin, salt);
+  const { error } = await sb.from('app_config').upsert({ key: PIN_KEY, value: val });
+  if (error) throw error;
+  return val;
+}
+const pinValido = p => /^\d{4,6}$/.test(p);
+// Pantalla de PIN a pantalla completa. validar(pin) devuelve un texto de error, o null si está bien.
+function pedirPinUI({ titulo, texto, confirmar = false, validar = null, cancelable = true }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,12,18,.97);display:flex;align-items:center;justify-content:center;padding:24px';
+    ov.innerHTML = '<div style="width:100%;max-width:340px;background:var(--smoke);border:1px solid var(--rim);border-radius:18px;padding:22px;text-align:center">' +
+      '<div style="font-size:38px">🔐</div>' +
+      '<div style="font-family:Bebas Neue,cursive;font-size:24px;letter-spacing:2px;margin:6px 0 4px;color:var(--gold)">' + titulo + '</div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.4">' + texto + '</div>' +
+      '<input id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••" style="width:100%;text-align:center;font-size:26px;letter-spacing:10px;padding:12px;border-radius:12px;border:1px solid var(--rim);background:var(--ash);color:var(--text)">' +
+      (confirmar ? '<input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="repetí el PIN" style="width:100%;text-align:center;font-size:18px;letter-spacing:6px;padding:10px;margin-top:8px;border-radius:12px;border:1px solid var(--rim);background:var(--ash);color:var(--text)">' : '') +
+      '<div id="pin-err" style="min-height:18px;font-size:12px;color:var(--red);margin:8px 0"></div>' +
+      '<button id="pin-ok" style="width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,#f5c542,#e0a800);color:#000;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:1px;cursor:pointer">ACEPTAR</button>' +
+      (cancelable ? '<button id="pin-x" style="width:100%;margin-top:8px;padding:10px;border:none;background:none;color:var(--muted);font-size:12px;cursor:pointer">Cancelar</button>' : '') + '</div>';
+    document.body.appendChild(ov);
+    const $ = id => ov.querySelector('#' + id), err = t => { $('pin-err').textContent = t || ''; };
+    const cerrar = v => { ov.remove(); resolve(v); };
+    const enviar = async () => {
+      const p = $('pin1').value.trim();
+      if (!pinValido(p)) return err('El PIN son 4 a 6 números');
+      if (confirmar && p !== $('pin2').value.trim()) return err('Los dos PIN no coinciden');
+      $('pin-ok').disabled = true;
+      const e = validar ? await validar(p) : null;
+      $('pin-ok').disabled = false;
+      if (e) { err(e); $('pin1').value = ''; $('pin1').focus(); return; }
+      cerrar(p);
+    };
+    $('pin-ok').onclick = enviar;
+    ov.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') enviar(); }));
+    if (cancelable) $('pin-x').onclick = () => cerrar(null);
+    setTimeout(() => $('pin1').focus(), 100);
+  });
+}
+// true = el admin pasó la verificación (o creó su PIN la primera vez)
+async function pedirPinAdmin() {
+  if (!sbOk || !crypto?.subtle) { toast('No se pudo verificar el PIN en este navegador', 'var(--red)', 5000); return false; }
+  let guardado;
+  try { guardado = await leerPinGuardado(); } catch (e) { toast('No se pudo verificar el PIN (sin conexión)', 'var(--red)', 5000); return false; }
+  if (!guardado) {   // primera vez: se crea el PIN
+    const pin = await pedirPinUI({ titulo: 'CREÁ TU PIN DE ADMIN', texto: 'Es la primera vez: elegí un PIN de 4 a 6 números. Te lo va a pedir cada vez que entres como admin desde un dispositivo nuevo.', confirmar: true });
+    if (!pin) return false;
+    try { localStorage.setItem(PIN_TOKEN, await guardarPin(pin)); toast('🔐 PIN creado', 'var(--green)'); return true; }
+    catch (e) { toast('No se pudo guardar el PIN: ' + (e.message || e), 'var(--red)', 5000); return false; }
+  }
+  if (localStorage.getItem(PIN_TOKEN) === guardado) return true;   // dispositivo ya verificado
+  const [salt, h] = guardado.split(':');
+  const pin = await pedirPinUI({
+    titulo: 'PIN DE ADMIN', texto: 'Ingresá tu PIN para entrar como ' + ADMIN_USER + '.',
+    validar: async p => {
+      const bloq = parseInt(localStorage.getItem('asado_pin_lock') || '0');
+      if (Date.now() < bloq) return 'Demasiados intentos. Probá en ' + Math.ceil((bloq - Date.now()) / 60000) + ' min';
+      if (await pinHash(p, salt) === h) { localStorage.removeItem('asado_pin_fails'); return null; }
+      const f = parseInt(localStorage.getItem('asado_pin_fails') || '0') + 1;
+      localStorage.setItem('asado_pin_fails', f);
+      if (f >= 5) { localStorage.setItem('asado_pin_lock', Date.now() + 10 * 60000); localStorage.setItem('asado_pin_fails', 0); return 'PIN incorrecto. Bloqueado 10 minutos'; }
+      return 'PIN incorrecto (' + (5 - f) + ' intentos más)';
+    }
+  });
+  if (!pin) return false;
+  localStorage.setItem(PIN_TOKEN, guardado);
+  return true;
+}
+async function cambiarPinAdmin() {
+  if (!isAdmin()) return;
+  let guardado; try { guardado = await leerPinGuardado(); } catch (e) { toast('Sin conexión', 'var(--red)'); return; }
+  if (guardado) {
+    const [salt, h] = guardado.split(':');
+    const act = await pedirPinUI({ titulo: 'PIN ACTUAL', texto: 'Para cambiarlo, primero ingresá el PIN actual.', validar: async p => (await pinHash(p, salt) === h ? null : 'PIN incorrecto') });
+    if (!act) return;
+  }
+  const nuevo = await pedirPinUI({ titulo: 'NUEVO PIN', texto: 'Elegí un PIN de 4 a 6 números. Todos los dispositivos van a tener que ingresarlo de nuevo.', confirmar: true });
+  if (!nuevo) return;
+  try { localStorage.setItem(PIN_TOKEN, await guardarPin(nuevo)); toast('🔐 PIN cambiado', 'var(--green)'); }
+  catch (e) { toast('No se pudo guardar el PIN: ' + (e.message || e), 'var(--red)', 5000); }
+}
+function cerrarSesionLocal() {
+  localStorage.removeItem('asado_user'); localStorage.removeItem('asado_login_ts');
+  me = ''; location.reload();
 }
 
 // ══ ADMIN TOGGLE ══════════════════════════════════
@@ -2385,7 +2494,7 @@ function showTab(t) {
   document.querySelectorAll('.tab,.mas-item').forEach(e=>e.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(e=>e.classList.remove('active'));
   document.querySelector(`[onclick="showTab('${t}')"]`)?.classList.add('active');
-  if (t === 'locker' || t === 'sugerencias') document.getElementById('tab-mas')?.classList.add('active');
+  if (['menu','carne','locker','sugerencias'].includes(t)) document.getElementById('tab-mas')?.classList.add('active');
   document.getElementById(`panel-${t}`).classList.add('active');
   window.scrollTo(0, 0);
   if (t==='tareas') renderTasks();
@@ -7421,7 +7530,7 @@ async function renderCuentas() {
 
 
 // ══ INIT ══════════════════════════════════════════
-if (me) {
+function arrancarSesion() {
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('uav').textContent=me[0].toUpperCase();
@@ -7438,6 +7547,13 @@ if (me) {
     .catch(e=>{ console.error('fetchAll error:',e); hideSplash(); renderAll(); });
   subscribe();
   startAutoRefresh();
+}
+if (me && isAdmin()) {
+  // El admin siempre pasa por el PIN (o por el token de un dispositivo ya verificado)
+  document.getElementById('login-screen').style.display = 'none';
+  pedirPinAdmin().then(ok => { if (ok) arrancarSesion(); else cerrarSesionLocal(); });
+} else if (me) {
+  arrancarSesion();
 } else {
   buildLogin();
 }
