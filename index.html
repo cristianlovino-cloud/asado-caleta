@@ -24,18 +24,26 @@
     brasa:    { coal:'#1A1210', smoke:'#241B17', ash:'#302420', rim:'#4A3A33', muted:'#B5A99E', card:'#241B17', nombre:'Brasa' },
     acero:    { coal:'#0C1420', smoke:'#152238', ash:'#1F3048', rim:'#33475F', muted:'#9DAEC2', card:'#152238', nombre:'Acero' },
   };
+  // Tema "claro": paleta lavanda/blanca (cards blancas, acentos más oscuros para que se lean sobre fondo claro).
+  TEMAS.claro = { coal:'#EEF0FB', smoke:'#FFFFFF', ash:'#F3F4FD', rim:'#D9DCF1', muted:'#656A8C', card:'#FFFFFF', text:'#1B1E3C', fire:'#B7791F', ember:'#9A6212', gold:'#A66B00', claro:true, nombre:'Claro' };
+  TEMAS.auto  = { nombre:'Según el dispositivo' };
+  const CLARO_DEL_SISTEMA = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
   function aplicarTema(key) {
-    const t = TEMAS[key] || TEMAS.petroleo;
+    if (!TEMAS[key]) key = 'petroleo';
+    // "Automático": claro u oscuro según la configuración del celular (cambia solo si el celular cambia)
+    const real = key === 'auto' ? (CLARO_DEL_SISTEMA?.matches ? 'claro' : 'petroleo') : key;
+    const t = TEMAS[real];
     const r = document.documentElement.style;
     r.setProperty('--coal', t.coal); r.setProperty('--smoke', t.smoke);
     r.setProperty('--ash', t.ash); r.setProperty('--rim', t.rim);
     r.setProperty('--muted', t.muted); r.setProperty('--card', t.card);
-    localStorage.setItem('tema_elegido', key);
+    r.setProperty('--text', t.text || '#F0EBE3');
+    r.setProperty('--fire', t.fire || '#F5C518'); r.setProperty('--ember', t.ember || '#D4A017'); r.setProperty('--gold', t.gold || '#FFBF00');
+    document.documentElement.dataset.modo = t.claro ? 'claro' : 'oscuro';
+    try { localStorage.setItem('tema_elegido', key); } catch (e) {}
     const item = document.getElementById('tema-menu-item');
-    if (item) item.textContent = '🎨 Tema: ' + t.nombre;
-    // El <meta name="theme-color"> no puede leer variables CSS (var(--coal) no sirve ahí),
-    // hay que pisarlo a mano con el color real cada vez que se cambia de tema — si no,
-    // la franja de la hora/notch en el celular queda con un color que no es el de la app.
+    if (item) item.textContent = '🎨 Fondo: ' + TEMAS[key].nombre;
+    // El <meta name="theme-color"> no puede leer variables CSS, hay que pisarlo a mano con el color real.
     document.documentElement.style.background = t.coal;
     const mc = document.getElementById('meta-theme-color');
     if (mc) mc.setAttribute('content', t.coal);
@@ -45,8 +53,9 @@
     const actual = localStorage.getItem('tema_elegido') || 'petroleo';
     const siguiente = keys[(keys.indexOf(actual) + 1) % keys.length];
     aplicarTema(siguiente);
-    toast('🎨 Tema: ' + TEMAS[siguiente].nombre);
+    toast('🎨 Fondo: ' + TEMAS[siguiente].nombre);
   }
+  if (CLARO_DEL_SISTEMA?.addEventListener) CLARO_DEL_SISTEMA.addEventListener('change', () => { if ((localStorage.getItem('tema_elegido') || '') === 'auto') aplicarTema('auto'); });
   // Aplicar apenas carga, antes del primer render, para que no titile
   aplicarTema(localStorage.getItem('tema_elegido') || 'petroleo');
 
@@ -67,7 +76,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.51';
+  const APP_VERSION = '2.52';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -160,6 +169,15 @@
   .wnote-t strong { color: #8B4A52 !important; }
 }
 */
+
+/* ── MODO CLARO (se activa con data-modo="claro": tema Claro o Automático con el celular en claro) ── */
+[data-modo="claro"] body { background: var(--coal); }
+[data-modo="claro"] .hdr { background: linear-gradient(180deg,#DDE1FF,#F4F5FF) !important; border-bottom-color: var(--rim); box-shadow: 0 2px 14px rgba(70,80,160,.12) !important; }
+[data-modo="claro"] .tabs { box-shadow: 0 -2px 16px rgba(70,80,160,.12); }
+[data-modo="claro"] .ov-card, [data-modo="claro"] .card { box-shadow: 0 2px 10px rgba(70,80,160,.08); }
+[data-modo="claro"] #mas-menu, [data-modo="claro"] #user-menu { box-shadow: 0 8px 26px rgba(70,80,160,.22); }
+[data-modo="claro"] #login-screen { background: radial-gradient(ellipse at 50% 0%,rgba(91,184,232,.25) 0%,transparent 60%), var(--coal) !important; }
+[data-modo="claro"] input, [data-modo="claro"] select, [data-modo="claro"] textarea { color-scheme: light; }
 
 /* ── RESET ──────────────────────────────── */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -514,7 +532,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div id="user-menu" style="display:none;position:absolute;top:56px;right:12px;background:var(--smoke);border:1px solid var(--rim);border-radius:12px;z-index:300;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.5);text-transform:uppercase">
     <div onclick="openModal('modal-asistencia');toggleUserMenu()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">👥 Ver asistentes</div>
     <div onclick="cambiarRsvp()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">🔄 Cambiar confirmación</div>
-    <div id="tema-menu-item" onclick="ciclarTema()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">🎨 Tema: Petróleo</div>
+    <div id="tema-menu-item" onclick="ciclarTema()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">🎨 Fondo: Petróleo</div>
     <div onclick="logout()" style="padding:12px 16px;cursor:pointer;font-size:14px;color:var(--red)">🚪 Salir</div>
   </div>
 
