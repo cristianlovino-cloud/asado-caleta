@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.49';
+  const APP_VERSION = '2.50';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -542,11 +542,11 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div class="tabs" id="tabs">
     <div class="tab active" onclick="showTab('overview')"><span class="ti">🏠</span>Inicio</div>
     <div class="tab" onclick="showTab('tareas')"><span class="ti">📋</span>Tareas</div>
+    <div class="tab" onclick="showTab('menu')"><span class="ti">🍖</span>Menú</div>
     <div class="tab" onclick="showTab('gastos')"><span class="ti">💰</span>Gastos</div>
     <div class="tab" id="tab-mas" onclick="toggleMas(event)"><span class="ti">⋯</span>Más</div>
   </div>
   <div id="mas-menu" onclick="event.stopPropagation()">
-    <div class="mas-item" onclick="showTab('menu')"><span>🍖</span>Menú</div>
     <div class="mas-item" onclick="showTab('carne')"><span>🥩</span>Carne</div>
     <div class="mas-item" onclick="showTab('locker')"><span>🔒</span>Locker</div>
     <div class="mas-item" onclick="showTab('sugerencias')"><span>💡</span>Ideas</div>
@@ -2494,7 +2494,7 @@ function showTab(t) {
   document.querySelectorAll('.tab,.mas-item').forEach(e=>e.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(e=>e.classList.remove('active'));
   document.querySelector(`[onclick="showTab('${t}')"]`)?.classList.add('active');
-  if (['menu','carne','locker','sugerencias'].includes(t)) document.getElementById('tab-mas')?.classList.add('active');
+  if (['carne','locker','sugerencias'].includes(t)) document.getElementById('tab-mas')?.classList.add('active');
   document.getElementById(`panel-${t}`).classList.add('active');
   window.scrollTo(0, 0);
   if (t==='tareas') renderTasks();
