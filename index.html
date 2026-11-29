@@ -48,6 +48,12 @@
     const mc = document.getElementById('meta-theme-color');
     if (mc) mc.setAttribute('content', t.coal);
   }
+  // "al asado" / "a la despedida": concordancia según cómo termina la palabra del título
+  function aAl(palabra) {
+    const w = (palabra || '').trim().toLowerCase();
+    const masculinaEnA = ['día','dia','mapa','planeta'];
+    return (w.endsWith('a') && !masculinaEnA.includes(w)) ? 'a la' : 'al';
+  }
   function ciclarTema() {
     const keys = Object.keys(TEMAS);
     const actual = localStorage.getItem('tema_elegido') || 'petroleo';
@@ -76,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.53';
+  const APP_VERSION = '2.54';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -1495,7 +1501,7 @@ async function buildLogin() {
       document.getElementById('login-sub').textContent   = data[0].event_date+' · '+data[0].time_range;
       var primeraPalabra = (data[0].title||'ASADO').split(' ')[0];
       var btnLogin = document.getElementById('login-btn');
-      if (btnLogin) btnLogin.textContent = '🔥 ENTRAR AL ' + primeraPalabra.toUpperCase();
+      if (btnLogin) btnLogin.textContent = '🔥 ENTRAR ' + aAl(primeraPalabra).toUpperCase() + ' ' + primeraPalabra.toUpperCase();
     }
     // Cargar participantes activos para el autocomplete del login
     const {data:parts} = await sb.from('participants').select('*').eq('active',true).order('name');
@@ -1639,7 +1645,7 @@ async function doLogin() {
   var pregEl = document.getElementById('rsvp-pregunta');
   if (pregEl && S.event) {
     var pp = (S.event.title||'ASADO').split(' ')[0].toUpperCase();
-    pregEl.textContent = 'VAS AL ' + pp + '?';
+    pregEl.textContent = 'VAS ' + aAl(pp).toUpperCase() + ' ' + pp + '?';
   }
   const cs = document.getElementById('confirm-screen');
   cs.style.display='flex';
@@ -4404,7 +4410,7 @@ async function rsvpCalendario(fechaISO, resp) {
   renderOverview();
 
   if (newResp) {
-    var pp2=(S.event?.title||'asado').split(' ')[0]; toast(newResp==='si'?'✅ Anotado! Vas al '+pp2+' 🔥':'❌ Anotado, nos vemos en el proximo');
+    var pp2=(S.event?.title||'asado').split(' ')[0]; toast(newResp==='si'?'✅ Anotado! Vas '+aAl(pp2)+' '+pp2+' 🔥':'❌ Anotado, nos vemos en el proximo');
   }
 
   // Guardar en Supabase
@@ -4440,7 +4446,7 @@ async function confirmarFamiliarCalendario(fechaISO) {
   S.rsvpCalInfo[fechaISO][me] = { con_pareja: conPareja, pareja_nombre: parejaNombre };
   renderOverview();
   var pp2 = (S.event?.title||'asado').split(' ')[0];
-  toast('✅ Anotado! Vas al ' + pp2 + (conPareja && parejaNombre ? ' con ' + parejaNombre : '') + ' 🔥');
+  toast('✅ Anotado! Vas ' + aAl(pp2) + ' ' + pp2 + (conPareja && parejaNombre ? ' con ' + parejaNombre : '') + ' 🔥');
   await sb.from('calendar_rsvp').upsert({
     fecha: fechaISO, nombre: me, resp: 'si', con_pareja: conPareja, pareja_nombre: parejaNombre || null
   }, {onConflict: 'fecha,nombre'});
@@ -4487,7 +4493,7 @@ function renderOvMiEstado(miRsvp) {
   else if (miRsvp==='no') btn = '<button onclick="cambiarAsistencia()" style="padding:6px 10px;border-radius:8px;border:1px solid var(--green);background:rgba(39,174,96,.1);color:var(--green);font-size:11px;cursor:pointer;text-transform:uppercase">VOY DESPUÉS DE TODO ✅</button>';
   else btn = '<button onclick="mostrarConfirmScreen()" style="padding:6px 12px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--club1),var(--club2));color:white;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase">CONFIRMAR</button>';
   const calBtn = '<button onclick="agregarACalendario()" title="Agregar a mi calendario" style="padding:7px 10px;border-radius:8px;border:1px solid var(--rim);background:var(--ash);color:var(--muted);font-size:14px;cursor:pointer;margin-right:4px">📅</button>';
-  const estado = miRsvp==='si' ? '✅ VAS AL ' + (S.event?.title||'ASADO').split(' ')[0].toUpperCase() : miRsvp==='no' ? '❌ NO VAS' : miRsvp==='ni' ? '🚫 NO INVITADO A ESTE ASADO' : '🤷 SIN CONFIRMAR';
+  const estado = miRsvp==='si' ? '✅ VAS ' + aAl((S.event?.title||'ASADO').split(' ')[0]).toUpperCase() + ' ' + (S.event?.title||'ASADO').split(' ')[0].toUpperCase() : miRsvp==='no' ? '❌ NO VAS' : miRsvp==='ni' ? '🚫 NO INVITADO A ESTE ASADO' : '🤷 SIN CONFIRMAR';
   const fam = S.event?.tipo === 'familiar' && miRsvp === 'si' && !asistenciaBloqueada();
   const parejaFila = fam ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rim)">' +
     '<span style="font-size:12px;color:#ff69b4">' + (getRsvpConPareja(me) ? '💑 Con pareja' + (getRsvpParejaNombre(me) ? ': ' + soEsc(getRsvpParejaNombre(me)) : '') : '🙋 Vas solo/a') + '</span>' +
@@ -5636,7 +5642,7 @@ function mostrarConfirmScreen() {
   var pregEl = document.getElementById('rsvp-pregunta');
   if (pregEl && S.event) {
     var pp = (S.event.title||'ASADO').split(' ')[0].toUpperCase();
-    pregEl.textContent = 'VAS AL ' + pp + '?';
+    pregEl.textContent = 'VAS ' + aAl(pp).toUpperCase() + ' ' + pp + '?';
   }
   const cs = document.getElementById('confirm-screen');
   cs.style.display='flex';
@@ -6339,7 +6345,7 @@ function cambiarRsvp() {
   var pregEl = document.getElementById('rsvp-pregunta');
   if (pregEl && S.event) {
     var pp = (S.event.title||'ASADO').split(' ')[0].toUpperCase();
-    pregEl.textContent = 'VAS AL ' + pp + '?';
+    pregEl.textContent = 'VAS ' + aAl(pp).toUpperCase() + ' ' + pp + '?';
   }
   const cs = document.getElementById('confirm-screen');
   cs.style.display='flex';
