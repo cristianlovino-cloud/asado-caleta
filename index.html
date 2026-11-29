@@ -67,7 +67,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.50';
+  const APP_VERSION = '2.51';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -1318,6 +1318,7 @@ async function fetchAll() {
 
   // Force logout check
   if (cfg.data) {
+    try { S.fechasOmitidas = JSON.parse(cfg.data.find(r => r.key === 'fechas_omitidas')?.value || '[]'); } catch (e) { S.fechasOmitidas = []; }
     const owmRow = cfg.data.find(r => r.key === 'owm_key');
     if (owmRow?.value) OWM_KEY = owmRow.value;
     // Info física del locker (número y clave), visible para todos
@@ -1920,18 +1921,61 @@ async function moverFechaEspecial(oldISO, newISO) {
   try {
     const { error: e1 } = await sb.from('special_dates').update({ fecha: newISO }).eq('fecha', oldISO);
     if (e1) throw e1;
-    // Si alguien ya tenía respuesta en la fecha nueva, no se pisa (la clave es fecha+nombre)
-    const { data: yaEnNueva } = await sb.from('calendar_rsvp').select('nombre').eq('fecha', newISO);
-    const ocupados = new Set((yaEnNueva || []).map(r => r.nombre));
-    const { data: viejas } = await sb.from('calendar_rsvp').select('nombre').eq('fecha', oldISO);
-    for (const r of (viejas || [])) {
-      if (ocupados.has(r.nombre)) await sb.from('calendar_rsvp').delete().eq('fecha', oldISO).eq('nombre', r.nombre);
-      else await sb.from('calendar_rsvp').update({ fecha: newISO }).eq('fecha', oldISO).eq('nombre', r.nombre);
-    }
+    await moverRespuestasCalendario(oldISO, newISO);
     await fetchAll();
     toast('📅 Fecha movida al ' + newISO.split('-').reverse().join('/'), 'var(--green)');
     if (newISO === fechaEventoISO()) await importarRespuestasCalendario();
   } catch(e) { toast('❌ No se pudo mover la fecha', 'var(--red)'); }
+}
+// Mueve las respuestas del calendario de una fecha a otra (si alguien ya había respondido en la nueva, no se pisa)
+async function moverRespuestasCalendario(oldISO, newISO) {
+  const { data: yaEnNueva } = await sb.from('calendar_rsvp').select('nombre').eq('fecha', newISO);
+  const ocupados = new Set((yaEnNueva || []).map(r => r.nombre));
+  const { data: viejas } = await sb.from('calendar_rsvp').select('nombre').eq('fecha', oldISO);
+  for (const r of (viejas || [])) {
+    if (ocupados.has(r.nombre)) await sb.from('calendar_rsvp').delete().eq('fecha', oldISO).eq('nombre', r.nombre);
+    else await sb.from('calendar_rsvp').update({ fecha: newISO }).eq('fecha', oldISO).eq('nombre', r.nombre);
+  }
+}
+async function pedirNuevaFecha(actualISO) {
+  const txt = await showPrompt('Nueva fecha (DD/MM/AAAA)', actualISO.split('-').reverse().join('/'), { icon: '📅', placeholder: '09/01/2027' });
+  if (!txt) return null;
+  const m = txt.trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (!m) { toast('Formato DD/MM/AAAA', 'var(--red)'); return null; }
+  const d = new Date(+m[3], +m[2] - 1, +m[1]);
+  if (d.getMonth() !== +m[2] - 1) { toast('Esa fecha no existe', 'var(--red)'); return null; }
+  return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+}
+// Fecha del calendario que sale de la regla (2° sábado de mes par): se "mueve" salteando la original y creando la nueva
+async function moverFechaCalendario(oldISO) {
+  if (!isAdmin()) return;
+  const newISO = await pedirNuevaFecha(oldISO);
+  if (!newISO || newISO === oldISO) return;
+  try {
+    const { error: e1 } = await sb.from('special_dates').insert({ fecha: newISO, titulo: 'Asado La Caleta', tipo: 'normal' });
+    if (e1) throw e1;
+    const omit = [...new Set([...(S.fechasOmitidas || []), oldISO])];
+    const { error: e2 } = await sb.from('app_config').upsert({ key: 'fechas_omitidas', value: JSON.stringify(omit) });
+    if (e2) throw e2;
+    await moverRespuestasCalendario(oldISO, newISO);
+    await fetchAll();
+    renderOverview();
+    toast('📅 Asado movido al ' + newISO.split('-').reverse().join('/'), 'var(--green)');
+  } catch (e) { toast('❌ No se pudo mover la fecha: ' + (e.message || 'error'), 'var(--red)', 5000); }
+}
+async function restaurarFechaOmitida(iso) {
+  const omit = (S.fechasOmitidas || []).filter(x => x !== iso);
+  const { error } = await sb.from('app_config').upsert({ key: 'fechas_omitidas', value: JSON.stringify(omit) });
+  if (error) { toast('❌ No se pudo restaurar', 'var(--red)'); return; }
+  await fetchAll(); renderFechasEspeciales(); renderOverview();
+  toast('↩️ Fecha restaurada', 'var(--green)');
+}
+async function cambiarFechaEspecialCal(id) {
+  const sd = (S.specialDates||[]).find(x => x.id === id); if (!sd || !isAdmin()) return;
+  const nueva = await pedirNuevaFecha(sd.fecha);
+  if (!nueva || nueva === sd.fecha) return;
+  await moverFechaEspecial(sd.fecha, nueva);
+  renderOverview();
 }
 async function cambiarFechaEspecial(id) {
   const sd = (S.specialDates||[]).find(x => x.id === id); if (!sd) return;
@@ -2443,7 +2487,9 @@ function renderFechasEspeciales() {
   const el = document.getElementById('fechas-especiales-list');
   if (!el) return;
   const lista = (S.specialDates||[]).slice().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
-  if (!lista.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:10px 0">Todavía no cargaste ninguna.</div>'; return; }
+  const omitHtml = (S.fechasOmitidas || []).length ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--rim);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Fechas del calendario salteadas</div>' +
+    S.fechasOmitidas.map(iso => '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px"><span>' + iso.split('-').reverse().join('/') + '</span><button onclick="restaurarFechaOmitida(\'' + iso + '\')" style="padding:5px 9px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);color:var(--green);font-size:11px;cursor:pointer">↩️ Restaurar</button></div>').join('') : '';
+  if (!lista.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:10px 0">Todavía no cargaste ninguna.</div>' + omitHtml; return; }
   el.innerHTML = lista.map(sd => {
     const [yy,mm,dd] = (sd.fecha||'').split('-');
     const esFamiliar = (sd.tipo||'familiar') === 'familiar';
@@ -2457,7 +2503,7 @@ function renderFechasEspeciales() {
         '<button onclick="borrarFechaEspecial(' + sd.id + ')" style="padding:5px 9px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);color:var(--red);font-size:12px;cursor:pointer">🗑</button>' +
       '</div>' +
     '</div>';
-  }).join('');
+  }).join('') + omitHtml;
 }
 
 async function agregarFechaEspecial() {
@@ -4551,7 +4597,7 @@ function renderOvBannerFamiliar() {
       if (!yy||!mm||!dd) return null;
       return { ...sd, fechaObj: new Date(yy,mm-1,dd), fechaISO: sd.fecha };
     })
-    .filter(sd => sd && sd.fechaObj > hoyTs)
+    .filter(sd => sd && sd.tipo !== 'normal' && sd.fechaObj > hoyTs)   // las fechas normales movidas no llevan el banner familiar
     .sort((a,b) => a.fechaObj - b.fechaObj);
   if (!candidatas.length) return '';
   const sd = candidatas[0];
@@ -4585,7 +4631,7 @@ function renderOvCalendario(meses) {
   const proximos = [];
   const hoyTs = ahoraAR();
   let y = hoyTs.getFullYear(), m = hoyTs.getMonth() + 1;
-  for (let i = 0; i < 12 && proximos.length < 4; i++) {
+  for (let i = 0; i < 14 && proximos.length < 7; i++) {
     if (m % 2 === 0) {
       let satCount = 0, sabado2 = null;
       for (let d = 1; d <= 31; d++) {
@@ -4604,6 +4650,8 @@ function renderOvCalendario(meses) {
   }
   // Fechas especiales cargadas a mano por el admin (ej: asado familiar fuera
   // de la regla fija). Se mezclan con las calculadas y se destacan aparte.
+  const omitidas = new Set(S.fechasOmitidas || []);
+  for (let k = proximos.length - 1; k >= 0; k--) { if (omitidas.has(proximos[k].fecha.toISOString().split('T')[0])) proximos.splice(k, 1); }
   const especiales = (S.specialDates||[]).map(sd => {
     const [yy,mm,dd] = (sd.fecha||'').split('-').map(Number);
     if (!yy||!mm||!dd) return null;
@@ -4613,7 +4661,8 @@ function renderOvCalendario(meses) {
       label: dd + ' de ' + meses[mm] + ' ' + yy,
       esEste: S.event && S.event.event_date === (String(dd).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy),
       tipo: sd.tipo || 'familiar',
-      titulo: sd.titulo || ''
+      titulo: sd.titulo || '',
+      sdId: sd.id
     };
   }).filter(p => p && p.fecha > hoyTs);
   // Si una fecha especial cae el mismo día que una calculada, se queda la especial
@@ -4644,6 +4693,7 @@ function renderOvCalendario(meses) {
     const vanTag = p.esEste
       ? '<div onclick="openModal(\'modal-asistencia\')" style="font-size:11px;color:var(--green);margin-top:3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px">' + (realVan.length ? '✅ ' + realVan.length + ' van' + (realPar ? ' · 💑 ' + realPar + ' con pareja' : '') : '👥 Ver respuestas') + ' ›</div>'
       : (totalResp > 0 || p.tipo !== 'normal') ? '<div onclick="abrirAsistenciaFecha(\'' + fechaISO + '\')" style="font-size:11px;color:var(--green);margin-top:3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px">' + vanTxt + ' ›</div>' : '';
+    const moverBtn = (isAdmin() && !p.esEste) ? '<button onclick="' + (p.sdId ? 'cambiarFechaEspecialCal(' + p.sdId + ')' : 'moverFechaCalendario(\'' + fechaISO + '\')') + '" title="Mover fecha" style="padding:6px 8px;border-radius:8px;border:1px solid var(--rim);background:none;color:var(--muted);font-size:13px;cursor:pointer;margin-left:6px">📅</button>' : '';
     const rsvpBtns = p.esEste ? '<div style="font-size:18px;margin-left:8px">🔥</div>'
       : '<div style="display:flex;gap:5px;flex-shrink:0;margin-left:8px">' +
         '<button onclick="' + (esFamiliar ? 'confirmarFamiliarCalendario(\'' + fechaISO + '\')' : 'rsvpCalendario(\'' + fechaISO + '\',\'si\')') + '" style="padding:6px 10px;border-radius:8px;border:2px solid ' + (miRsvpCal==='si'?'var(--green)':'var(--rim)') + ';background:' + (miRsvpCal==='si'?'rgba(39,174,96,.15)':'var(--ash)') + ';color:' + (miRsvpCal==='si'?'var(--green)':'var(--muted)') + ';font-size:13px;cursor:pointer">✅' + (miRsvpCal==='si'&&miConPareja?'💑':'') + '</button>' +
@@ -4651,7 +4701,7 @@ function renderOvCalendario(meses) {
     return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--rim)">' +
       '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">' + dot +
       '<span style="font-size:13px;font-weight:700;text-transform:uppercase;color:' + (p.esEste?'var(--fire)':esFamiliar?'#ff69b4':'var(--text)') + '">' + p.label + '</span>' + esteTag + familiarTag + '</div>' +
-      tituloTag + cumpleTag + vanTag + '</div>' + rsvpBtns + '</div>';
+      tituloTag + cumpleTag + vanTag + '</div>' + rsvpBtns + moverBtn + '</div>';
   }).join('');
   return '<div class="ov-card"><div class="ov-label">📅 CALENDARIO DE ASADOS</div>' +
     '<div style="font-size:10px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">2° SÁBADO DE MES PAR · LA CALETA' + (especiales.length ? ' + especiales' : '') + '</div>' +
