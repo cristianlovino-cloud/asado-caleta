@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.56';
+  const APP_VERSION = '2.57';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -467,6 +467,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-hero-sp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex-shrink:0}
 .ov-hero-sp-lbl{font-size:8px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.55);margin-bottom:-2px}
 .ov-sp-tile{border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.45);flex-shrink:0}
+.ov-sp-tile.sin{border:none;box-shadow:none}
 .ov-sp-tile:active{transform:scale(.94)}
 .ov-hero.con-sp{padding-top:20px}
 .ov-hero-sp{gap:6px}
@@ -1126,6 +1127,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
           <input type="file" accept="image/*" id="sp-logo-file" style="display:none" onchange="uploadLogoGH(this)">
           📁 ELEGIR IMAGEN
         </label>
+        <button type="button" onclick="quitarFondoLogo()" style="padding:10px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);cursor:pointer;font-size:13px;font-weight:700;color:var(--fire)">✂️ QUITAR FONDO DEL LOGO</button>
         <div id="sp-upload-status" style="font-size:11px;color:var(--muted);text-align:center;display:none"></div>
       </div>
       <label class="fl" style="margin-top:8px">Marco del logo</label>
@@ -4516,7 +4518,7 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
     const inner = sp.logo_url
       ? '<img src="' + soEsc(sp.logo_url) + '" alt="' + soEsc(sp.nombre) + '" loading="lazy" style="width:100%;height:100%;object-fit:contain;transform:scale(' + zoom + ')">'
       : '<span style="font-size:' + Math.round(tam * 0.45) + 'px">🌍</span>';
-    return '<div class="ov-sp-tile" title="' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
+    return '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + '" title=""' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
   }).join('') + '</div>' : '';
   return '<div class="ov-hero tipo-' + (S.event?.tipo === 'familiar' ? 'familiar' : 'normal') + (sps.length ? ' con-sp' : '') + '">' +
     '<div class="ov-hero-row"><div id="ov-clock" class="ov-hero-clock"></div>' + colSp + '</div>' +
@@ -5033,6 +5035,75 @@ function spPreview() {
   wrap.style.border = frame === 'sin_marco' ? 'none' : '2px solid rgba(255,255,255,.15)';
   if (logoUrl) { img.src = logoUrl; img.style.transform = 'scale(' + (zoom/100) + ')'; wrap.style.display='flex'; icon.style.display='none'; }
   else         { wrap.style.display='none'; icon.style.display='flex'; }
+}
+
+// Quita un fondo liso (blanco, amarillo, etc.) que toca los bordes del logo y devuelve un PNG transparente.
+// Solo borra lo conectado a los bordes: las partes internas del mismo color (ej. letras blancas) se conservan.
+// Devuelve { blob } o { error } si el fondo no es liso o ya es transparente.
+async function quitarFondoBlob(blob, tol = 50) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('No se pudo leer la imagen')); i.src = url; });
+    const k = Math.min(1, 700 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, w, h);
+    const im = cx.getImageData(0, 0, w, h), d = im.data;
+    const px = (x, y) => (y * w + x) * 4;
+    const esq = [px(0,0), px(w-1,0), px(0,h-1), px(w-1,h-1)];
+    if (esq.every(p => d[p+3] < 16)) return { error: 'El logo ya tiene fondo transparente' };
+    const bg = [0,1,2].map(c => Math.round(esq.reduce((a,p) => a + d[p+c], 0) / 4));
+    const dist = p => Math.hypot(d[p]-bg[0], d[p+1]-bg[1], d[p+2]-bg[2]);
+    if (esq.some(p => dist(p) > tol)) return { error: 'El fondo no es liso (tiene degradé o foto). Usá un logo con fondo de un solo color' };
+    const vis = new Uint8Array(w * h), pila = [];
+    const sembrar = (x, y) => { const i = y * w + x; if (!vis[i] && dist(i*4) <= tol) { vis[i] = 1; pila.push(i); } };
+    for (let x = 0; x < w; x++) { sembrar(x, 0); sembrar(x, h-1); }
+    for (let y = 0; y < h; y++) { sembrar(0, y); sembrar(w-1, y); }
+    while (pila.length) {
+      const i = pila.pop(), x = i % w, y = (i / w) | 0;
+      if (x > 0) sembrar(x-1, y); if (x < w-1) sembrar(x+1, y);
+      if (y > 0) sembrar(x, y-1); if (y < h-1) sembrar(x, y+1);
+    }
+    let quitados = 0;
+    for (let i = 0; i < vis.length; i++) if (vis[i]) { d[i*4+3] = 0; quitados++; }
+    if (quitados < w * h * 0.03) return { error: 'No encontré un fondo liso para quitar' };
+    // borde suave: píxeles pegados al fondo quitado que todavía se parecen al fondo → semitransparentes
+    for (let y = 1; y < h-1; y++) for (let x = 1; x < w-1; x++) {
+      const i = y * w + x;
+      if (vis[i] || !(vis[i-1] || vis[i+1] || vis[i-w] || vis[i+w])) continue;
+      const dd = dist(i*4);
+      if (dd < tol * 2) d[i*4+3] = Math.round(255 * (dd - tol) / tol > 0 ? 255 * (dd - tol) / tol : 0);
+    }
+    cx.putImageData(im, 0, 0);
+    const out = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    return { blob: out };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function quitarFondoLogo() {
+  const statusEl = document.getElementById('sp-upload-status');
+  const logoUrl = document.getElementById('sp-logo-url').value.trim();
+  statusEl.style.display = 'block';
+  if (!logoUrl) { statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Primero elegí o pegá un logo'; return; }
+  statusEl.style.color = 'var(--muted)'; statusEl.textContent = '⏳ Quitando fondo...';
+  try {
+    const resp = await fetch(logoUrl, { mode: 'cors', cache: 'no-store' });
+    if (!resp.ok) throw new Error('No se pudo bajar el logo (' + resp.status + ')');
+    const r = await quitarFondoBlob(await resp.blob());
+    if (r.error) { statusEl.style.color = 'var(--red)'; statusEl.textContent = '⚠️ ' + r.error; return; }
+    const fileName = Date.now() + '_sin_fondo.png';
+    const { error } = await sb.storage.from('Sponsors').upload(fileName, r.blob, { cacheControl: '3600', upsert: true, contentType: 'image/png' });
+    if (error) throw new Error(error.message);
+    const { data: urlData } = sb.storage.from('Sponsors').getPublicUrl(fileName);
+    document.getElementById('sp-logo-url').value = urlData.publicUrl;
+    setSpFrame('sin_marco');
+    statusEl.style.color = 'var(--green)';
+    statusEl.textContent = '✅ Fondo quitado. Tocá Guardar para aplicarlo';
+  } catch (e) {
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = '❌ ' + (e.message === 'Failed to fetch' ? 'No se pudo acceder a la imagen (probá subirla de nuevo con ELEGIR IMAGEN)' : e.message);
+  }
 }
 
 async function uploadLogoGH(input) {
