@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.59';
+  const APP_VERSION = '2.60';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -5796,8 +5796,8 @@ function updateClock() {
     // ≤ 4 horas: cuenta regresiva con segundos
     setHeroClock('🔥 HOY', `${String(horas).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(segs).padStart(2,'0')}`, 'FALTA PARA ARRANCAR', true);
   } else if (dias === 0) {
-    // Entre 4 y 24 horas: "MAÑANA / HH:MM" sin caption confuso
-    setHeroClock('🔥 MAÑANA', `${String(horas).padStart(2,'0')}:${String(mins).padStart(2,'0')}`, '', true);
+    // Entre 4 y 24 horas: formato de cuenta regresiva, no horario
+    setHeroClock('🔥 MAÑANA', `${String(horas).padStart(2,'0')}H ${String(mins).padStart(2,'0')}M`, 'PARA EL ASADO', true);
   } else {
     // 1+ días: solo días
     setHeroClock('🔥 FALTAN', dias, dias === 1 ? 'DÍA' : 'DÍAS');
