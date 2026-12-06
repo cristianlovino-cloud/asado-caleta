@@ -170,9 +170,9 @@
   #login-screen { background: radial-gradient(ellipse at 50% 0%,rgba(43,127,193,.15) 0%,transparent 60%), #F0EAE2 !important; }
   .wsprev { background:#F0FFF4 !important; color:#1A3A20 !important; border-color:#B2DFBB !important; }
   .admin-bar { background: rgba(43,127,193,.05) !important; }
-  .wnote { background: rgba(114,47,55,.08) !important; }
-  .wnote-t { color: #6B3439 !important; }
-  .wnote-t strong { color: #8B4A52 !important; }
+  .wnote { background: rgba(114,47,55,.08) !important; border-color: rgba(114,47,55,.3) !important; }
+  .wnote-t { color: #7a2f36 !important; }
+  .wnote-t strong { color: #5c1f25 !important; }
 }
 */
 
@@ -252,8 +252,8 @@ body {
 .lbtn:active{transform:scale(.98)}
 .wnote{margin-top:20px;background:rgba(114,47,55,.2);border:1px solid rgba(114,47,55,.4);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:9px}
 .wnote-i{font-size:20px;flex-shrink:0}
-.wnote-t{font-size:12px;color:#C9A0A5;line-height:1.5;text-transform:uppercase}
-.wnote-t strong{color:#E8C4C8;display:block;margin-bottom:1px}
+.wnote-t{font-size:12px;color:#deb8bc;line-height:1.5;text-transform:uppercase}
+.wnote-t strong{color:#f0d0d4;display:block;margin-bottom:1px}
 
 /* ── SHELL ──────────────────────── */
 #app{display:none}
@@ -534,6 +534,10 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div class="wnote">
     <div class="wnote-i">🍷</div>
     <div class="wnote-t"><strong>Recordá traer:</strong>Vino de más de 1.200 mts de altura y tus propios cubiertos</div>
+  </div>
+  <div id="login-sponsors" style="display:none;margin-top:20px;width:100%;text-align:center">
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);margin-bottom:10px;text-transform:uppercase">Con el apoyo de</div>
+    <div id="login-sponsors-logos" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px"></div>
   </div>
 </div>
 
@@ -3841,7 +3845,9 @@ async function reasignarTarea(id) {
   await fetchAll();
 }
 
-let _taskViewMode = localStorage.getItem('taskViewMode') || 'persona';
+let _taskViewMode = 'persona'; // kept for compat but no longer used in UI
+let _taskPersonFilter = 'todos';
+function setTaskPersonFilter(p) { _taskPersonFilter = p; renderTasks(); }
 function setTaskView(mode) {
   _taskViewMode = mode;
   localStorage.setItem('taskViewMode', mode);
@@ -3894,46 +3900,75 @@ function renderTasks() {
   const el=document.getElementById('tasklist');
   if (!S.tasks.length) { el.innerHTML='<div class="empty"><div class="em">📋</div>Sin tareas<br><button class="empty-btn" onclick="document.getElementById(\'ftname\').scrollIntoView({behavior:\'smooth\',block:\'center\'});document.getElementById(\'ftname\').focus()">➕ Agregar la primera tarea</button></div>'; return; }
 
-  const switcher = `<div style="display:flex;gap:6px;margin-bottom:10px">
-    <button onclick="setTaskView('persona')" style="flex:1;padding:7px;border-radius:8px;border:1px solid ${_taskViewMode==='persona'?'var(--fire)':'var(--rim)'};background:${_taskViewMode==='persona'?'rgba(245,197,24,.12)':'var(--ash)'};color:${_taskViewMode==='persona'?'var(--fire)':'var(--muted)'};font-size:11px;font-weight:700;cursor:pointer">👤 PERSONA</button>
-    <button onclick="setTaskView('categoria')" style="flex:1;padding:7px;border-radius:8px;border:1px solid ${_taskViewMode==='categoria'?'var(--fire)':'var(--rim)'};background:${_taskViewMode==='categoria'?'rgba(245,197,24,.12)':'var(--ash)'};color:${_taskViewMode==='categoria'?'var(--fire)':'var(--muted)'};font-size:11px;font-weight:700;cursor:pointer">🏷️ CATEGORÍA</button>
-    <button onclick="setTaskView('kanban')" style="flex:1;padding:7px;border-radius:8px;border:1px solid ${_taskViewMode==='kanban'?'var(--fire)':'var(--rim)'};background:${_taskViewMode==='kanban'?'rgba(245,197,24,.12)':'var(--ash)'};color:${_taskViewMode==='kanban'?'var(--fire)':'var(--muted)'};font-size:11px;font-weight:700;cursor:pointer">📊 KANBAN</button>
+  // ── Chips de filtro por persona ──────────────────────────────────────────
+  const personas = [];
+  S.tasks.forEach(t => {
+    const n = t.assignee || null;
+    if (n && !personas.find(p=>p.toLowerCase()===n.toLowerCase())) personas.push(n);
+  });
+  // Yo primero
+  const meLower = me.toLowerCase();
+  personas.sort((a,b) => {
+    if (a.toLowerCase()===meLower) return -1;
+    if (b.toLowerCase()===meLower) return 1;
+    return a.localeCompare(b);
+  });
+
+  const chipStyle = (active) => `display:inline-block;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid ${active?'var(--fire)':'var(--rim)'};background:${active?'rgba(245,197,24,.14)':'var(--ash)'};color:${active?'var(--fire)':'var(--muted)'};text-transform:uppercase;letter-spacing:.5px;white-space:nowrap`;
+
+  const chips = `<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none">
+    <span onclick="setTaskPersonFilter('todos')" style="${chipStyle(_taskPersonFilter==='todos')}">Todos</span>
+    ${personas.map(p=>`<span onclick="setTaskPersonFilter('${p}')" style="${chipStyle(_taskPersonFilter===p)}">${p.toLowerCase()===meLower?'Vos':p}</span>`).join('')}
+    <span onclick="setTaskPersonFilter('__sin__')" style="${chipStyle(_taskPersonFilter==='__sin__')}">Sin asignar</span>
   </div>`;
 
-  if (_taskViewMode === 'categoria') { el.innerHTML = switcher + renderTasksPorCategoria(); return; }
-  if (_taskViewMode === 'kanban')    { el.innerHTML = switcher + renderTasksKanban(); return; }
-
-  // ── Vista por persona (la de siempre) ──────────────────────────────────
-  // Agrupar por persona (pending primero, done al fondo)
+  // ── Agrupar por persona ──────────────────────────────────────────────────
   const byPerson = {};
-  const meKey = '__yo__';
-
   S.tasks.forEach(t=>{
     const key = t.assignee ? t.assignee.toLowerCase() : '__sin__';
     if (!byPerson[key]) byPerson[key] = {nombre: t.assignee||null, tasks:[]};
     byPerson[key].tasks.push(t);
   });
-  // El comentario decía "pending primero, done al fondo" pero no se aplicaba — ahora sí
   Object.values(byPerson).forEach(g => g.tasks.sort((a,b) => (a.done?1:0) - (b.done?1:0)));
 
-  // Orden: yo primero, luego otros asignados, sin asignar al final
+  // Orden: yo primero, luego otros, sin asignar al final
   const ordered = [];
-  if (byPerson[me.toLowerCase()]) ordered.push(byPerson[me.toLowerCase()]);
+  if (byPerson[meLower]) ordered.push(byPerson[meLower]);
   Object.entries(byPerson).forEach(([k,v])=>{
-    if (k!==me.toLowerCase() && k!=='__sin__') ordered.push(v);
+    if (k!==meLower && k!=='__sin__') ordered.push(v);
   });
   if (byPerson['__sin__']) ordered.push(byPerson['__sin__']);
 
-  el.innerHTML = switcher + ordered.map(group=>{
-    const isMe = group.nombre&&group.nombre.toLowerCase()===me.toLowerCase();
+  // Filtrar si hay chip activo
+  const groups = _taskPersonFilter === 'todos'
+    ? ordered
+    : ordered.filter(g => {
+        if (_taskPersonFilter === '__sin__') return !g.nombre;
+        return g.nombre && g.nombre.toLowerCase() === _taskPersonFilter.toLowerCase();
+      });
+
+  const list = groups.map(group=>{
+    const isMe = group.nombre && group.nombre.toLowerCase()===meLower;
+    const done  = group.tasks.filter(t=>t.done).length;
+    const total = group.tasks.length;
+    const pct   = total ? Math.round(done/total*100) : 0;
+
     const header = group.nombre
-      ? `<div style="padding:10px 13px 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:${isMe?'var(--fire)':'var(--muted)'};border-bottom:1px solid var(--rim)">👤 ${group.nombre.toUpperCase()}${isMe?' (VOS)':''}</div>`
-      : `<div style="padding:10px 13px 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--rim)">🙋 SIN ASIGNAR</div>`;
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 13px 7px;border-bottom:1px solid var(--rim)">
+           <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:${isMe?'var(--fire)':'var(--fg)'}">👤 ${group.nombre.toUpperCase()}${isMe?' (VOS)':''}</span>
+           <span style="font-size:11px;color:${pct===100?'var(--green)':'var(--muted)'};font-weight:700">${done}/${total} ✓</span>
+         </div>
+         <div style="height:3px;background:var(--rim)"><div style="height:3px;width:${pct}%;background:${pct===100?'var(--green)':'var(--fire)'};transition:width .4s"></div></div>`
+      : `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 13px 7px;border-bottom:1px solid var(--rim)">
+           <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted)">🙋 SIN ASIGNAR</span>
+           <span style="font-size:11px;color:var(--muted);font-weight:700">${done}/${total} ✓</span>
+         </div>`;
 
     const items = group.tasks.map(t => renderTaskRow(t)).join('');
-
     return `<div style="background:var(--smoke);border-radius:12px;overflow:hidden;border:1px solid var(--rim);margin-bottom:10px">${header}${items}</div>`;
-  }).join('');
+  }).join('') || `<div style="text-align:center;color:var(--muted);padding:30px 0;font-size:13px">Sin tareas para esta persona</div>`;
+
+  el.innerHTML = chips + list;
 }
 
 // ── Vista por categoría: agrupa por rubro (Carnes, Fuego, etc.) en vez de por persona ──
@@ -5850,10 +5885,28 @@ function hideSplash() {
 // Timeout de seguridad: si en 6 segundos no cargó, ocultar splash igual
 setTimeout(()=>hideSplash(), 6000);
 
+function renderLoginSponsors() {
+  const wrap = document.getElementById('login-sponsors');
+  const logos = document.getElementById('login-sponsors-logos');
+  if (!wrap || !logos) return;
+  const sps = (S.sponsors || []).filter(s => s.logo_url);
+  if (!sps.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  logos.innerHTML = sps.map(sp => {
+    const sinMarco = sp.logo_frame === 'sin_marco';
+    const zoom = (sp.logo_zoom || 100) / 100;
+    const click = sp.url ? `onclick="window.open('${sp.url}','_blank','noopener')" style="cursor:pointer"` : '';
+    return `<div ${click} title="${sp.nombre}" style="width:52px;height:52px;border-radius:10px;background:${sinMarco?'transparent':'#fff'};overflow:hidden;display:flex;align-items:center;justify-content:center;border:${sinMarco?'none':'1px solid rgba(255,255,255,.12)'}">
+      <img src="${sp.logo_url}" alt="${sp.nombre}" loading="lazy" style="width:100%;height:100%;object-fit:contain;transform:scale(${zoom})">
+    </div>`;
+  }).join('');
+}
+
 function renderAll() {
   hideSplash();
   renderOverview();
   startSpCarousel();
+  renderLoginSponsors();
   startClock();
   renderCumples();
   renderHeader();
