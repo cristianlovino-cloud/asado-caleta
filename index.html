@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.62';
+  const APP_VERSION = '2.63';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -4556,22 +4556,20 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
       : '<span style="font-size:' + Math.round(tam * 0.45) + 'px">🌍</span>';
     return '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + '" title=""' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
   }).join('') + '</div>' : '';
-  // Avatares de confirmados dentro del hero
+  // Columna de confirmados a la izquierda, estilo espejo de sponsors
   const confirmados = (S.participants || []).filter(p => p.active && getRsvp(p.name) === 'si');
-  const avatarColors = ['#27ae60','#2980b9','#8e44ad','#e67e22','#c0392b','#16a085','#d35400','#2c3e50'];
-  const avatarRow = confirmados.length ? '<div style="display:flex;align-items:center;gap:5px;margin-top:10px;flex-wrap:wrap">' +
-    '<span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:rgba(255,255,255,.5);text-transform:uppercase;margin-right:2px">VAN</span>' +
-    confirmados.map((p, i) => {
-      const ini = (p.name||'?')[0].toUpperCase();
-      const col = avatarColors[i % avatarColors.length];
-      const esMi = p.name.toLowerCase() === me.toLowerCase();
-      return '<div title="' + soEsc(p.name) + '" style="width:26px;height:26px;border-radius:50%;background:' + col + ';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:' + (esMi ? '2px solid #f5c518' : '1.5px solid rgba(255,255,255,.25)') + ';flex-shrink:0">' + ini + '</div>';
-    }).join('') +
-    '</div>' : '';
+  const colConf = confirmados.length ? (
+    '<div class="ov-hero-sp" style="justify-content:center;min-width:42px" onclick="abrirAsistencia(\'si\')" style="cursor:pointer">' +
+    '<div class="ov-hero-sp-lbl">VAN</div>' +
+    '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + confirmados.length + '</div>' +
+    '</div>'
+  ) : '';
+  const heroRow = colConf
+    ? '<div class="ov-hero-row">' + colConf + '<div id="ov-clock" class="ov-hero-clock" style="flex:1"></div>' + colSp + '</div>'
+    : '<div class="ov-hero-row"><div id="ov-clock" class="ov-hero-clock"></div>' + colSp + '</div>';
   return '<div class="ov-hero tipo-' + (S.event?.tipo === 'familiar' ? 'familiar' : 'normal') + (sps.length ? ' con-sp' : '') + '">' +
-    '<div class="ov-hero-row"><div id="ov-clock" class="ov-hero-clock"></div>' + colSp + '</div>' +
+    heroRow +
     '<div class="ov-hero-bar"><div class="ov-hero-bar-fill" style="width:' + barraPct + '%"></div></div>' +
-    avatarRow +
     loc +
     '</div>';
 }
