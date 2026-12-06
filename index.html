@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.60';
+  const APP_VERSION = '2.62';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -4556,9 +4556,22 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
       : '<span style="font-size:' + Math.round(tam * 0.45) + 'px">🌍</span>';
     return '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + '" title=""' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
   }).join('') + '</div>' : '';
+  // Avatares de confirmados dentro del hero
+  const confirmados = (S.participants || []).filter(p => p.active && getRsvp(p.name) === 'si');
+  const avatarColors = ['#27ae60','#2980b9','#8e44ad','#e67e22','#c0392b','#16a085','#d35400','#2c3e50'];
+  const avatarRow = confirmados.length ? '<div style="display:flex;align-items:center;gap:5px;margin-top:10px;flex-wrap:wrap">' +
+    '<span style="font-size:9px;font-weight:700;letter-spacing:1.5px;color:rgba(255,255,255,.5);text-transform:uppercase;margin-right:2px">VAN</span>' +
+    confirmados.map((p, i) => {
+      const ini = (p.name||'?')[0].toUpperCase();
+      const col = avatarColors[i % avatarColors.length];
+      const esMi = p.name.toLowerCase() === me.toLowerCase();
+      return '<div title="' + soEsc(p.name) + '" style="width:26px;height:26px;border-radius:50%;background:' + col + ';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:' + (esMi ? '2px solid #f5c518' : '1.5px solid rgba(255,255,255,.25)') + ';flex-shrink:0">' + ini + '</div>';
+    }).join('') +
+    '</div>' : '';
   return '<div class="ov-hero tipo-' + (S.event?.tipo === 'familiar' ? 'familiar' : 'normal') + (sps.length ? ' con-sp' : '') + '">' +
     '<div class="ov-hero-row"><div id="ov-clock" class="ov-hero-clock"></div>' + colSp + '</div>' +
     '<div class="ov-hero-bar"><div class="ov-hero-bar-fill" style="width:' + barraPct + '%"></div></div>' +
+    avatarRow +
     loc +
     '</div>';
 }
@@ -5994,16 +6007,18 @@ function dispararConfetti() {
   setTimeout(() => cont.remove(), 4000);
 }
 
-// Aviso de versión nueva: solo informa (sin recargar solo). Se cierra con la ✕.
+// Aviso de versión nueva: recarga automática silenciosa a los 3 segundos.
 function mostrarBannerNuevaVersion(v) {
-  if (document.getElementById('banner-nueva-version')) return; // ya se está mostrando
+  if (document.getElementById('banner-nueva-version')) return;
   const el = document.createElement('div');
   el.id = 'banner-nueva-version';
   el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9998;background:linear-gradient(135deg,var(--club1),var(--club2));color:#000;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-family:var(--font-body)';
   el.innerHTML = `<span style="font-size:20px">🆕</span>
-    <span style="flex:1;font-size:12px;font-weight:700">Hay una versión nueva (v${v}). Cerrá la app y volvé a abrirla para tenerla.</span>
-    <button onclick="document.getElementById('banner-nueva-version').remove()" style="padding:6px 10px;border-radius:8px;border:none;background:rgba(0,0,0,.2);color:#000;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0">✕</button>`;
+    <span style="flex:1;font-size:12px;font-weight:700">Versión nueva (v${v}) — actualizando...</span>
+    <button onclick="location.reload()" style="padding:6px 14px;border-radius:8px;border:none;background:rgba(0,0,0,.2);color:#000;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;text-transform:uppercase">Ahora</button>`;
   document.body.appendChild(el);
+  // Recarga automática a los 3 segundos — el SW ya tiene la nueva versión lista
+  setTimeout(() => location.reload(), 3000);
 }
 
 function toast(msg,bg='var(--green)',dur=3000) {
