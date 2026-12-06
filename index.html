@@ -459,7 +459,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-hero-big{font-size:clamp(88px,38vw,150px);font-weight:800;letter-spacing:0;text-shadow:0 0 28px rgba(255,255,255,.45),0 0 70px rgba(255,200,120,.35)}
 .ov-hero-big{overflow:visible;text-overflow:clip}
 .ov-hero-big.sz-md{font-size:clamp(30px,12vw,52px);letter-spacing:1px}
-.ov-hero-caption{font-size:12px;letter-spacing:3px;opacity:.9;margin-top:6px}
+.ov-hero-caption{font-size:18px;letter-spacing:3px;opacity:.9;margin-top:6px;font-weight:800}
 .ov-hero-bar{height:3px;margin-top:20px;background:rgba(255,255,255,.14)}
 .ov-hero-bar-fill{background:linear-gradient(90deg,#f5c542,#ffe9a8);box-shadow:0 0 8px rgba(245,197,66,.6)}
 .ov-hero-row{display:flex;align-items:stretch;gap:12px}
@@ -474,7 +474,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-hero.con-sp .ov-hero-big{font-size:clamp(70px,28vw,120px)}
 .ov-hero.con-sp .ov-hero-big.sz-md{font-size:clamp(24px,8.5vw,38px);letter-spacing:0}
 .ov-hero.con-sp .ov-hero-eyebrow{letter-spacing:3px}
-.ov-hero.con-sp .ov-hero-caption{letter-spacing:2px;font-size:11px}
+.ov-hero.con-sp .ov-hero-caption{letter-spacing:2px;font-size:16px}
 .orbs{display:flex;justify-content:space-around;align-items:flex-start;gap:6px;text-align:center}
 .orb{cursor:pointer;flex:1;min-width:0}
 .orb-c{width:76px;height:76px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--oc);background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--oc) 30%,transparent),color-mix(in srgb,var(--oc) 6%,transparent) 70%);box-shadow:0 0 18px color-mix(in srgb,var(--oc) 40%,transparent),inset 0 0 14px color-mix(in srgb,var(--oc) 18%,transparent);transition:transform .15s}
@@ -1471,6 +1471,7 @@ async function fetchAll() {
       return (!desde || hoy >= desde) && (!hasta || hoy <= hasta);
     });
   } else { S.sponsors = []; }
+  renderLoginSponsors();
   if (cr.data) {
     S.rsvpCal = {};
     S.rsvpCalInfo = {};
@@ -5906,7 +5907,6 @@ function renderAll() {
   hideSplash();
   renderOverview();
   startSpCarousel();
-  renderLoginSponsors();
   startClock();
   renderCumples();
   renderHeader();
