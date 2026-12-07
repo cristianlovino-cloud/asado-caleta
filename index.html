@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.64';
+  const APP_VERSION = '2.65';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -4558,10 +4558,17 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
   }).join('') + '</div>' : '';
   // Columna de confirmados a la izquierda, estilo espejo de sponsors
   const confirmados = (S.participants || []).filter(p => p.active && getRsvp(p.name) === 'si');
+  const esFamiliar = S.event?.tipo === 'familiar';
+  const conParejaCount = esFamiliar ? confirmados.filter(p => getRsvpConPareja(p.name)).length : 0;
+  const totalPersonas = confirmados.length + conParejaCount;
+  const subLabelConf = esFamiliar && conParejaCount > 0
+    ? '<div style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);margin-top:2px;white-space:nowrap">+' + conParejaCount + ' PAREJA' + (conParejaCount > 1 ? 'S' : '') + '</div>'
+    : '';
   const colConf = confirmados.length ? (
-    '<div class="ov-hero-sp" style="justify-content:center;min-width:42px" onclick="abrirAsistencia(\'si\')" style="cursor:pointer">' +
+    '<div class="ov-hero-sp" style="justify-content:center;min-width:42px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
     '<div class="ov-hero-sp-lbl">VAN</div>' +
-    '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + confirmados.length + '</div>' +
+    '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + totalPersonas + '</div>' +
+    subLabelConf +
     '</div>'
   ) : '';
   const heroRow = colConf
