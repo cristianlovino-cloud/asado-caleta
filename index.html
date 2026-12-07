@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.65';
+  const APP_VERSION = '2.66';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -4561,16 +4561,42 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
   const esFamiliar = S.event?.tipo === 'familiar';
   const conParejaCount = esFamiliar ? confirmados.filter(p => getRsvpConPareja(p.name)).length : 0;
   const totalPersonas = confirmados.length + conParejaCount;
-  const subLabelConf = esFamiliar && conParejaCount > 0
-    ? '<div style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);margin-top:2px;white-space:nowrap">+' + conParejaCount + ' PAREJA' + (conParejaCount > 1 ? 'S' : '') + '</div>'
-    : '';
-  const colConf = confirmados.length ? (
-    '<div class="ov-hero-sp" style="justify-content:center;min-width:42px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
-    '<div class="ov-hero-sp-lbl">VAN</div>' +
-    '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + totalPersonas + '</div>' +
-    subLabelConf +
-    '</div>'
-  ) : '';
+  // Carrusel: alterna entre mandis solos y total con parejas
+  const usaCarrusel = esFamiliar && conParejaCount > 0 && totalPersonas !== confirmados.length;
+  let colConf = '';
+  if (confirmados.length) {
+    if (usaCarrusel) {
+      // Dos slides que alternan con fade cada 2.5s
+      colConf = '<style>' +
+        '@keyframes vanFadeIn{0%{opacity:0;transform:translateY(4px)}30%{opacity:1;transform:translateY(0)}70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-4px)}}' +
+        '.van-slide{position:absolute;top:0;left:0;width:100%;text-align:center;animation:vanFadeIn 5s ease-in-out infinite}' +
+        '.van-slide:nth-child(2){animation-delay:2.5s}' +
+        '</style>' +
+        '<div class="ov-hero-sp" style="justify-content:center;min-width:52px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
+        '<div class="ov-hero-sp-lbl">VAN</div>' +
+        '<div style="position:relative;height:clamp(38px,12vw,56px);overflow:hidden">' +
+        // Slide 1: mandis
+        '<div class="van-slide" style="display:flex;flex-direction:column;align-items:center">' +
+        '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + confirmados.length + '</div>' +
+        '</div>' +
+        // Slide 2: total
+        '<div class="van-slide" style="display:flex;flex-direction:column;align-items:center">' +
+        '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + totalPersonas + '</div>' +
+        '</div>' +
+        '</div>' +
+        // Labels debajo que también alternan
+        '<div style="position:relative;height:14px;overflow:hidden;margin-top:2px">' +
+        '<div class="van-slide" style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);white-space:nowrap">MANDIS</div>' +
+        '<div class="van-slide" style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);white-space:nowrap">TOTAL</div>' +
+        '</div>' +
+        '</div>';
+    } else {
+      colConf = '<div class="ov-hero-sp" style="justify-content:center;min-width:42px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
+        '<div class="ov-hero-sp-lbl">VAN</div>' +
+        '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + confirmados.length + '</div>' +
+        '</div>';
+    }
+  }
   const heroRow = colConf
     ? '<div class="ov-hero-row">' + colConf + '<div id="ov-clock" class="ov-hero-clock" style="flex:1"></div>' + colSp + '</div>'
     : '<div class="ov-hero-row"><div id="ov-clock" class="ov-hero-clock"></div>' + colSp + '</div>';
