@@ -1437,6 +1437,7 @@ async function fetchAll() {
   // no rompemos nada, el calendario simplemente sigue mostrando solo lo calculado.
   S.specialDates = sd?.data || [];
   S.sorteo = so?.data?.[0] || null;   // si falta la tabla 'sorteos', queda en null y nada se rompe
+  if (S.sorteo) setTimeout(() => { if (typeof chequearGanadoresNuevos === 'function') chequearGanadoresNuevos(); }, 300);
   if (pa.data) S.participants = pa.data;
   if (ex.data) S.expenses     = ex.data;
   if (tk.data) S.tasks        = tk.data.filter(t => !t.archived);
@@ -5826,7 +5827,35 @@ function parsePremios(txt) {
 function miNumeroSorteo() {
   return me && S.sorteo ? (S.sorteo.numeros || []).find(n => n.nombre.toLowerCase() === me.toLowerCase()) || null : null;
 }
-const ganadorTxt = g => 'N° ' + g.num + ' · ' + soEsc(g.nombre) + (g.pareja && g.pareja !== 'con pareja' ? ' + ' + soEsc(g.pareja) : '');
+// "Hernán Zubielqui" + pareja "Mariela" → "Hernán y Mariela"
+const primerNombre = t => String(t || '').trim().split(/\s+/)[0] || '';
+const nombreSorteo = g => primerNombre(g.nombre) + (g.pareja && g.pareja !== 'con pareja' ? ' y ' + primerNombre(g.pareja) : '');
+const ganadorTxt = g => 'N° ' + g.num + ' · ' + soEsc(nombreSorteo(g));
+// Ganadores ya mostrados en este celu (para no repetir la animación)
+function sorteoVistos(s) { try { return JSON.parse(localStorage.getItem('sorteo_visto_' + s.id) || '[]'); } catch (e) { return []; } }
+function marcarSorteoVisto(s, orden) {
+  try { const v = sorteoVistos(s); if (!v.includes(orden)) { v.push(orden); localStorage.setItem('sorteo_visto_' + s.id, JSON.stringify(v)); } } catch (e) {}
+}
+// Cuando el admin sortea, a todos los que tienen la app abierta les aparece la misma animación en vivo
+let _revelandoSorteo = false;
+async function chequearGanadoresNuevos() {
+  const s = S.sorteo;
+  if (!s || _sorteando || _revelandoSorteo || document.hidden) return;
+  const app = document.getElementById('app');
+  if (!app || app.style.display === 'none') return;
+  const vistos = sorteoVistos(s);
+  const nuevos = (s.premios || []).filter(p => p.ganador && !vistos.includes(p.orden));
+  if (!nuevos.length) return;
+  _revelandoSorteo = true;
+  try {
+    for (const p of nuevos) {
+      marcarSorteoVisto(s, p.orden);
+      // Si se sorteó hace más de 2 horas (ej. abre la app al otro día) no lo animamos: queda en la tarjeta de Inicio
+      const reciente = !p.at || (Date.now() - new Date(p.at).getTime()) < 2 * 3600 * 1000;
+      if (reciente) await animarSorteo(p.premio, s.numeros || [], p.ganador);
+    }
+  } finally { _revelandoSorteo = false; }
+}
 
 // Tarjeta de la portada: la ven todos cuando el sorteo está activo; el admin además la ve para armarlo
 function renderOvSorteo() {
@@ -5943,6 +5972,7 @@ async function sortearSiguiente() {
     const { data: ok, error } = await sb.from('sorteos').update({ premios }).eq('id', s.id).select();
     if (error || !ok?.length) { toast('❌ No se pudo guardar. Revisá la conexión y volvé a tocar SORTEAR', 'var(--red)', 5000); return; }
     S.sorteo = ok[0];
+    marcarSorteoVisto(ok[0], premios[idx].orden);
     await animarSorteo(s.premios[idx].premio, elegibles, gan);
     await fetchAll();
     renderSorteoModal();
@@ -5966,7 +5996,8 @@ function animarSorteo(premio, elegibles, gan) {
       if (revelado) return;
       revelado = true; clearInterval(iv);
       numEl.textContent = gan.num; numEl.style.color = 'var(--green)';
-      nomEl.innerHTML = '🏆 ' + soEsc(gan.nombre) + (gan.pareja && gan.pareja !== 'con pareja' ? '<br><span style="font-size:16px">+ ' + soEsc(gan.pareja) + '</span>' : '');
+      const esMio = me && gan.nombre.toLowerCase() === me.toLowerCase();
+      nomEl.innerHTML = '🏆 ' + soEsc(nombreSorteo(gan)) + (esMio ? '<div style="font-size:30px;color:var(--gold);margin-top:10px;font-family:var(--font-title);letter-spacing:2px">🎉 ¡GANASTE VOS! 🎉</div>' : '');
       hint.textContent = 'Tocá para cerrar';
       if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
       confetiSorteo();
@@ -6001,7 +6032,7 @@ async function reiniciarSorteo() {
 async function compartirSorteo() {
   const s = S.sorteo; if (!s) return;
   let msg = `🎁 *SORTEO · ${(S.event.title || 'Asado').toUpperCase()}*\n\n` +
-    (s.premios || []).map(p => `🎁 ${p.premio}: ` + (p.ganador ? `🏆 N° ${p.ganador.num} · ${p.ganador.nombre}${p.ganador.pareja && p.ganador.pareja !== 'con pareja' ? ' + ' + p.ganador.pareja : ''}` : '⏳ pendiente')).join('\n');
+    (s.premios || []).map(p => `🎁 ${p.premio}: ` + (p.ganador ? `🏆 N° ${p.ganador.num} · ${nombreSorteo(p.ganador)}` : '⏳ pendiente')).join('\n');
   if (navigator.share) { try { await navigator.share({ text: msg }); } catch (e) {} return; }
   navigator.clipboard.writeText(msg).then(() => toast('📋 Copiado', 'var(--green)')).catch(() => toast('❌ No se pudo copiar', 'var(--red)'));
 }
