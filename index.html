@@ -469,6 +469,12 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-sp-tile{border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.45);flex-shrink:0}
 .ov-sp-tile.sin{border:none;box-shadow:none}
 .ov-sp-tile:active{transform:scale(.94)}
+/* v2.58 — Sponsor destacado: más grande, primero, marco dorado */
+.ov-sp-dest{position:relative;flex-shrink:0;margin-top:6px}
+.ov-sp-tile.dest{border:2px solid #f5c542;animation:spGlow 2.4s ease-in-out infinite}
+.ov-sp-tile.sin.dest{border:none;animation:none;filter:drop-shadow(0 0 8px rgba(245,197,66,.75))}
+.ov-sp-star{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#f5b400);color:#3a2400;font-size:12px;line-height:20px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+@keyframes spGlow{0%,100%{box-shadow:0 0 8px rgba(245,197,66,.45),0 2px 10px rgba(0,0,0,.45)}50%{box-shadow:0 0 18px rgba(245,197,66,.85),0 2px 10px rgba(0,0,0,.45)}}
 .ov-hero.con-sp{padding-top:20px}
 .ov-hero-sp{gap:6px}
 .ov-hero.con-sp .ov-hero-big{font-size:clamp(70px,28vw,120px)}
@@ -4712,15 +4718,22 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
     barraPct = total > 0 ? Math.max(0, Math.min(100, (hecho / total) * 100)) : 100;
   }
   const loc = S.event?.location ? '<div class="ov-hero-loc">📍 ' + S.event.location.toUpperCase() + '</div>' : '';
-  const sps = (S.sponsors || []).slice(0, 7);
+  // Destacados (los que pusieron guita) van primero y más grandes. Guardamos el índice original para abrirSponsor().
+  const spsAll = (S.sponsors || []).map((sp, i) => ({ sp, i }));
+  const sps = spsAll.filter(x => x.sp.destacado).concat(spsAll.filter(x => !x.sp.destacado)).slice(0, 7);
   const tam = sps.length <= 3 ? 58 : sps.length <= 5 ? 46 : 38;
-  const colSp = sps.length ? '<div class="ov-hero-sp"><div class="ov-hero-sp-lbl">SPONSORS</div>' + sps.map((sp, i) => {
+  const nDest = sps.filter(x => x.sp.destacado).length;
+  const tamDest = Math.round(tam * (nDest > 2 ? 1.2 : 1.45));
+  const colSp = sps.length ? '<div class="ov-hero-sp"><div class="ov-hero-sp-lbl">SPONSORS</div>' + sps.map(({ sp, i }) => {
     const sinMarco = sp.logo_frame === 'sin_marco';
     const zoom = (sp.logo_zoom || 100) / 100;
+    const dest = !!sp.destacado;
+    const t = dest ? tamDest : tam;
     const inner = sp.logo_url
       ? '<img src="' + soEsc(sp.logo_url) + '" alt="' + soEsc(sp.nombre) + '" loading="lazy" style="width:100%;height:100%;object-fit:contain;transform:scale(' + zoom + ')">'
-      : '<span style="font-size:' + Math.round(tam * 0.45) + 'px">🌍</span>';
-    return '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + '" title=""' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
+      : '<span style="font-size:' + Math.round(t * 0.45) + 'px">🌍</span>';
+    const tile = '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + (dest ? ' dest' : '') + '" title="' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + t + 'px;height:' + t + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
+    return dest ? '<div class="ov-sp-dest">' + tile + '<span class="ov-sp-star">★</span></div>' : tile;
   }).join('') + '</div>' : '';
   // Columna de confirmados a la izquierda, estilo espejo de sponsors
   const confirmados = (S.participants || []).filter(p => p.active && getRsvp(p.name) === 'si');
@@ -5147,6 +5160,7 @@ function renderSpList(sponsors) {
         '</div>' +
       '</div>' +
       '<div style="display:flex;gap:6px;flex-shrink:0">' +
+        '<button onclick="toggleSpDestacado('+sp.id+','+!!sp.destacado+')" title="Destacar" style="padding:4px 8px;border-radius:6px;border:1px solid '+(sp.destacado?'#f5c542':'var(--rim)')+';background:'+(sp.destacado?'rgba(245,197,66,.18)':'var(--ash)')+';font-size:11px;cursor:pointer;color:'+(sp.destacado?'#f5c542':'var(--muted)')+'">'+(sp.destacado?'★':'☆')+'</button>' +
         '<button onclick="toggleSpActive('+sp.id+','+sp.active+')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);font-size:11px;cursor:pointer;color:var(--muted)">'+(sp.active?'OFF':'ON')+'</button>' +
         '<button onclick="editSponsor('+sp.id+')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);font-size:11px;cursor:pointer;color:var(--muted)">✏️</button>' +
         '<button onclick="deleteSponsor('+sp.id+')" style="padding:4px 8px;border-radius:6px;border:none;background:rgba(231,76,60,.15);font-size:11px;cursor:pointer;color:var(--red)">✕</button>' +
@@ -5204,6 +5218,16 @@ function cancelEditSponsor() {
   setSpFrame('placa');
   document.getElementById('sp-form-title').textContent = '➕ NUEVO SPONSOR';
   spPreview();
+}
+
+async function toggleSpDestacado(id, current) {
+  const { error } = await sb.from('sponsors').update({ destacado: !current }).eq('id', id);
+  if (error) { toast('Falta la columna "destacado" en sponsors (correr el SQL)', 'var(--red)', 4000); return; }
+  await fetchAll();
+  const {data} = await sb.from('sponsors').select('*').order('orden', { ascending: true }).order('id', { ascending: true });
+  renderSpList(data || []);
+  renderOverview();
+  toast(current ? '☆ Sponsor sin destacar' : '★ Sponsor destacado');
 }
 
 async function toggleSpActive(id, current) {
