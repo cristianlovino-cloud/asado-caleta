@@ -5892,18 +5892,22 @@ function renderSorteoModal() {
     <button class="btg" style="width:100%;margin-top:16px;color:var(--red);border-color:var(--red)" onclick="reiniciarSorteo()">🗑 Reiniciar sorteo</button>`;
 }
 
+let _activandoSorteo = false;
 async function activarSorteo() {
+  if (_activandoSorteo || S.sorteo) return;   // evita doble toque y sorteos duplicados
   const conf = confirmadosParaSorteo();
   if (conf.length < 2) { toast('Hacen falta al menos 2 confirmados', 'var(--red)'); return; }
   const premios = parsePremios(document.getElementById('so-premios')?.value);
   if (!premios.length) { toast('Cargá al menos un premio', 'var(--red)'); return; }
   if (premios.length > conf.length) { toast('Hay más premios (' + premios.length + ') que participantes (' + conf.length + ')', 'var(--red)', 4000); return; }
-  const { error } = await sb.from('sorteos').insert({
+  _activandoSorteo = true;
+  const { data: creado, error } = await sb.from('sorteos').insert({
     event_id: S.event.id,
     numeros: conf.map((p, i) => filaSorteo(p, i + 1)),
     premios: premios.map((t, i) => ({ orden: i + 1, premio: t, ganador: null }))
-  });
-  if (error) { toast('❌ No se pudo crear. ¿Falta crear la tabla "sorteos" en Supabase?', 'var(--red)', 5000); return; }
+  }).select();
+  _activandoSorteo = false;
+  if (error || !creado?.length) { toast('❌ No se pudo crear. Revisá la tabla "sorteos" y sus permisos en Supabase', 'var(--red)', 5000); return; }
   await fetchAll();
   renderSorteoModal();
   toast('🎟️ Sorteo activado con ' + conf.length + ' números', 'var(--green)');
@@ -5916,8 +5920,8 @@ async function sumarNuevosSorteo() {
   if (!nuevos.length) return;
   let sig = Math.max(0, ...(s.numeros || []).map(n => n.num)) + 1;
   const numeros = [...(s.numeros || []), ...nuevos.map(p => filaSorteo(p, sig++))];
-  const { error } = await sb.from('sorteos').update({ numeros }).eq('id', s.id);
-  if (error) { toast('❌ No se pudieron sumar', 'var(--red)'); return; }
+  const { data: ok, error } = await sb.from('sorteos').update({ numeros }).eq('id', s.id).select();
+  if (error || !ok?.length) { toast('❌ No se pudieron sumar (permisos de la tabla sorteos)', 'var(--red)', 4000); return; }
   await fetchAll(); renderSorteoModal();
   toast('➕ Se sumaron ' + nuevos.length, 'var(--green)');
 }
@@ -5934,10 +5938,12 @@ async function sortearSiguiente() {
   _sorteando = true;
   try {
     const gan = elegibles[azarEntero(elegibles.length)];
-    await animarSorteo(s.premios[idx].premio, elegibles, gan);
     const premios = s.premios.map((p, i) => i === idx ? { ...p, ganador: { num: gan.num, nombre: gan.nombre, pareja: gan.pareja }, at: new Date().toISOString() } : p);
-    const { error } = await sb.from('sorteos').update({ premios }).eq('id', s.id);
-    if (error) { toast('❌ No se pudo guardar el resultado, volvé a sortear', 'var(--red)', 5000); return; }
+    // Se guarda primero: si se corta internet o se cierra la app durante la animación, el ganador ya quedó registrado.
+    const { data: ok, error } = await sb.from('sorteos').update({ premios }).eq('id', s.id).select();
+    if (error || !ok?.length) { toast('❌ No se pudo guardar. Revisá la conexión y volvé a tocar SORTEAR', 'var(--red)', 5000); return; }
+    S.sorteo = ok[0];
+    await animarSorteo(s.premios[idx].premio, elegibles, gan);
     await fetchAll();
     renderSorteoModal();
   } finally { _sorteando = false; }
@@ -5986,8 +5992,8 @@ function confetiSorteo() {
 async function reiniciarSorteo() {
   closeModal('modal-sorteo');
   if (!(await showConfirm('¿Reiniciar el sorteo? Se pierden los números asignados y los ganadores.', { icon: '🗑' }))) { openModal('modal-sorteo'); return; }
-  const { error } = await sb.from('sorteos').delete().eq('event_id', S.event.id);
-  if (error) toast('❌ No se pudo reiniciar', 'var(--red)');
+  const { data: borrados, error } = await sb.from('sorteos').delete().eq('event_id', S.event.id).select();
+  if (error || !borrados?.length) toast('❌ No se pudo reiniciar (permisos de la tabla sorteos)', 'var(--red)', 4000);
   await fetchAll();
   openModal('modal-sorteo');
 }
