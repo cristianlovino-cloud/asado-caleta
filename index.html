@@ -504,6 +504,16 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .mandi-logo.loco .mj-key{animation-duration:.2s}
 .mandi-logo.loco .mandi-name span{animation-duration:.6s}
 @media (prefers-reduced-motion:reduce){.mandi-logo *{animation:none!important}}
+/* v2.57 — Mandi paseando por la app */
+.mandi-paseo{position:fixed;left:0;z-index:150;width:76px;pointer-events:none;will-change:transform}
+.mandi-paseo .mp-cuerpo{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mandi-paseo .mp-flip{display:block}
+.mandi-paseo.izq .mp-flip{transform:scaleX(-1)}
+.mandi-paseo .mandi-svg{width:76px;height:76px}
+.mp-x{pointer-events:auto;position:absolute;top:-6px;right:-8px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.7);color:#fff;font-size:13px;line-height:22px;text-align:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mp-globo{position:absolute;bottom:84px;left:50%;transform:translateX(-50%) scale(.6);opacity:0;transition:opacity .25s,transform .25s;background:#fff;color:#1b1b1b;font-family:var(--font-title);font-size:15px;letter-spacing:1px;padding:6px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.mp-globo::after{content:'';position:absolute;bottom:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.mp-globo.on{opacity:1;transform:translateX(-50%) scale(1)}
 /* v2.56 — logo en columna central del hero, arriba del countdown */
 .ov-hero-mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ov-hero-mid .ov-hero-clock{flex:none;width:100%}
@@ -1818,6 +1828,7 @@ function entrarApp(v) {
   });
   subscribe();
   startAutoRefresh();
+  if (typeof MandiPaseo !== 'undefined') MandiPaseo.init();
 }
 function logout(){
   openModal('modal-logout');
@@ -4602,6 +4613,86 @@ function renderMandiLogo() {
     '<div class="mandi-txt"><div class="mandi-name">' + letras + '</div>' +
     '<div class="mandi-tag">🔥 MANDÍBULAS EN ACCIÓN</div></div></div>';
 }
+
+// ── MANDI DE PASEO: cruza la pantalla cada tanto, se puede cerrar por la sesión ──
+const MandiPaseo = {
+  t: null, el: null, anim: null, ok: false,
+  frases: ['¿Y LA CARNE?', '¡QUÉ HAMBRE!', '¡FALTA POCO!', '¿QUIÉN TRAE HIELO?', '¡A LA PARRILLA!', 'ÑAM ÑAM ÑAM', '¡VAMOS MANDIS!'],
+  init() {
+    if (this.ok) return;
+    this.ok = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (sessionStorage.getItem('mandi_off')) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { clearTimeout(this.t); this.sacar(); }
+      else if (!sessionStorage.getItem('mandi_off')) this.agendar(30000);
+    });
+    this.agendar(25000);
+  },
+  agendar(ms) { clearTimeout(this.t); this.t = setTimeout(() => this.pasear(), ms); },
+  puede() {
+    const app = document.getElementById('app');
+    if (!app || app.style.display === 'none' || document.hidden) return false;
+    // No molestar si hay un modal abierto
+    return ![...document.querySelectorAll('.modal-bg')].some(m => getComputedStyle(m).display !== 'none');
+  },
+  frase() {
+    const r = typeof getRsvp === 'function' && me ? getRsvp(me) : 'si';
+    if (!r) return '¿CONFIRMÁS O QUÉ?';
+    return this.frases[Math.floor(Math.random() * this.frases.length)];
+  },
+  pasear() {
+    if (sessionStorage.getItem('mandi_off')) return;
+    if (!this.puede()) { this.agendar(20000); return; }
+    this.sacar();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const haciaIzq = Math.random() < 0.5;
+    // Altura: casi siempre abajo (arriba de la barra), a veces por el medio
+    const bottom = Math.random() < 0.7 ? 104 : Math.round(vh * (0.35 + Math.random() * 0.2));
+    const el = document.createElement('div');
+    el.className = 'mandi-paseo' + (haciaIzq ? ' izq' : '');
+    el.style.bottom = 'calc(' + bottom + 'px + env(safe-area-inset-bottom,0px))';
+    el.innerHTML = '<div class="mp-globo">' + this.frase() + '</div>' +
+      '<div class="mp-cuerpo mandi-logo" style="margin:0"><span class="mp-flip">' + MANDI_SVG + '</span></div>' +
+      '<button class="mp-x" aria-label="Cerrar">✕</button>';
+    el.querySelector('.mp-cuerpo').onclick = e => { e.stopPropagation(); mandiLoco(e.currentTarget); };
+    el.querySelector('.mp-x').onclick = e => { e.stopPropagation(); this.cerrar(); };
+    document.body.appendChild(el);
+    this.el = el;
+    const fuera = -100, dentro = vw + 100;
+    const x0 = haciaIzq ? dentro : fuera, x1 = haciaIzq ? fuera : dentro;
+    const xm = Math.round(vw * (0.3 + Math.random() * 0.4)) - 38;
+    const dur = 11000;
+    this.anim = el.animate([
+      { transform: 'translateX(' + x0 + 'px)' },
+      { transform: 'translateX(' + xm + 'px)', offset: 0.38 },
+      { transform: 'translateX(' + xm + 'px)', offset: 0.64 },
+      { transform: 'translateX(' + x1 + 'px)' }
+    ], { duration: dur, easing: 'linear', fill: 'forwards' });
+    const globo = el.querySelector('.mp-globo');
+    setTimeout(() => globo && globo.classList.add('on'), dur * 0.40);
+    setTimeout(() => globo && globo.classList.remove('on'), dur * 0.62);
+    this.anim.onfinish = () => {
+      this.sacar();
+      // Vuelve si el usuario sigue en la app: entre 2 y 4 minutos
+      this.agendar(120000 + Math.random() * 120000);
+    };
+  },
+  sacar() {
+    if (this.anim) { this.anim.onfinish = null; this.anim.cancel(); this.anim = null; }
+    if (this.el) { this.el.remove(); this.el = null; }
+  },
+  cerrar() {
+    sessionStorage.setItem('mandi_off', '1');
+    clearTimeout(this.t);
+    if (this.el && this.el.animate) {
+      const el = this.el;
+      el.animate([{ opacity: 1, transform: getComputedStyle(el).transform }, { opacity: 0, transform: getComputedStyle(el).transform + ' scale(.3)' }], { duration: 250, fill: 'forwards' });
+      setTimeout(() => this.sacar(), 260);
+    } else this.sacar();
+    if (typeof toast === 'function') toast('😴 EL MANDI SE FUE A DORMIR HASTA LA PRÓXIMA', 'var(--smoke)', 2500);
+  }
+};
 
 function mandiLoco(el) {
   el.classList.add('loco');
@@ -7985,6 +8076,7 @@ function arrancarSesion() {
     .catch(e=>{ console.error('fetchAll error:',e); hideSplash(); renderAll(); });
   subscribe();
   startAutoRefresh();
+  if (typeof MandiPaseo !== 'undefined') MandiPaseo.init();
 }
 if (me && isAdmin()) {
   // El admin siempre pasa por el PIN (o por el token de un dispositivo ya verificado)
