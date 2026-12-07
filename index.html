@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.66';
+  const APP_VERSION = '2.67';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -4566,30 +4566,31 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
   let colConf = '';
   if (confirmados.length) {
     if (usaCarrusel) {
-      // Dos slides que alternan con fade cada 2.5s
-      colConf = '<style>' +
-        '@keyframes vanFadeIn{0%{opacity:0;transform:translateY(4px)}30%{opacity:1;transform:translateY(0)}70%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-4px)}}' +
-        '.van-slide{position:absolute;top:0;left:0;width:100%;text-align:center;animation:vanFadeIn 5s ease-in-out infinite}' +
-        '.van-slide:nth-child(2){animation-delay:2.5s}' +
-        '</style>' +
-        '<div class="ov-hero-sp" style="justify-content:center;min-width:52px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
+      // Carrusel simple: alterna número+label con JS cada 3s
+      colConf = '<div class="ov-hero-sp" style="justify-content:center;min-width:52px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
         '<div class="ov-hero-sp-lbl">VAN</div>' +
-        '<div style="position:relative;height:clamp(38px,12vw,56px);overflow:hidden">' +
-        // Slide 1: mandis
-        '<div class="van-slide" style="display:flex;flex-direction:column;align-items:center">' +
-        '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + confirmados.length + '</div>' +
-        '</div>' +
-        // Slide 2: total
-        '<div class="van-slide" style="display:flex;flex-direction:column;align-items:center">' +
-        '<div style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4)">' + totalPersonas + '</div>' +
-        '</div>' +
-        '</div>' +
-        // Labels debajo que también alternan
-        '<div style="position:relative;height:14px;overflow:hidden;margin-top:2px">' +
-        '<div class="van-slide" style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);white-space:nowrap">MANDIS</div>' +
-        '<div class="van-slide" style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);white-space:nowrap">TOTAL</div>' +
-        '</div>' +
+        '<div id="van-num" style="font-size:clamp(32px,12vw,52px);font-weight:800;color:#fff;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.4);transition:opacity .4s">' + confirmados.length + '</div>' +
+        '<div id="van-lbl" style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.55);margin-top:2px;transition:opacity .4s">MANDIS</div>' +
         '</div>';
+      // Arranca el carrusel después de que el DOM esté listo
+      setTimeout(function() {
+        let slide = 0;
+        const vals = [confirmados.length, totalPersonas];
+        const lbls = ['MANDIS', 'TOTAL'];
+        if (window._vanCarruselTimer) clearInterval(window._vanCarruselTimer);
+        window._vanCarruselTimer = setInterval(function() {
+          const elNum = document.getElementById('van-num');
+          const elLbl = document.getElementById('van-lbl');
+          if (!elNum || !elLbl) { clearInterval(window._vanCarruselTimer); return; }
+          elNum.style.opacity = '0'; elLbl.style.opacity = '0';
+          setTimeout(function() {
+            slide = 1 - slide;
+            elNum.textContent = vals[slide];
+            elLbl.textContent = lbls[slide];
+            elNum.style.opacity = '1'; elLbl.style.opacity = '1';
+          }, 400);
+        }, 3000);
+      }, 300);
     } else {
       colConf = '<div class="ov-hero-sp" style="justify-content:center;min-width:42px;cursor:pointer" onclick="abrirAsistencia(\'si\')">' +
         '<div class="ov-hero-sp-lbl">VAN</div>' +
