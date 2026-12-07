@@ -421,6 +421,16 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .empty{text-align:center;padding:26px 14px;color:var(--muted);font-size:13px}
 .empty .em{font-size:36px;margin-bottom:7px}
 .empty-btn{margin-top:12px;padding:9px 18px;border-radius:10px;border:1px solid var(--fire);background:rgba(245,197,24,.1);color:var(--fire);font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;font-family:inherit}
+/* v2.59 — Cobro rápido estilo café: un check y elegís la modalidad */
+.cb-check{width:40px;height:40px;border-radius:50%;border:2px solid var(--rim);background:transparent;color:var(--muted);font-size:20px;font-weight:800;cursor:pointer;flex-shrink:0;margin-left:4px;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.cb-check.on{border-color:var(--fire);color:var(--fire);background:rgba(245,197,24,.12)}
+.cb-check.ok{border-color:var(--green);background:var(--green);color:#fff;transform:scale(1.1)}
+.cb-opts{display:none;gap:6px;margin-top:4px}
+.cb-opts.on{display:flex;animation:cbIn .18s ease-out}
+.cb-opt{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cb-opt:active{transform:scale(.96)}
+.cb-opt.cb-otro{flex:.7;color:var(--muted)}
+@keyframes cbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .toast-undo{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--smoke);color:var(--text);border:1px solid var(--rim);padding:8px 8px 8px 16px;border-radius:16px;font-weight:600;font-size:13px;z-index:1000;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw;width:max-content}
 .toast-undo button{padding:7px 14px;border-radius:10px;border:none;background:var(--fire);color:#000;font-weight:800;font-size:12px;cursor:pointer;text-transform:uppercase;font-family:inherit}
 .div{height:1px;background:var(--rim);margin:12px 0}
@@ -7745,6 +7755,45 @@ async function fetchPayments() {
 }
 
 // Pago registrado por admin: quién pagó, cuánto, cómo, a quién
+// Cobro rápido: tocás el ✓ del deudor, elegís 💵 o 📲 y queda registrado por el total (con Deshacer)
+function toggleCobro(btn) {
+  const fila = btn.parentElement.parentElement;
+  const opts = fila.querySelector('.cb-opts');
+  if (!opts) return;
+  const abrir = !opts.classList.contains('on');
+  document.querySelectorAll('.cb-opts.on').forEach(o => o.classList.remove('on'));
+  document.querySelectorAll('.cb-check.on').forEach(b => b.classList.remove('on'));
+  if (abrir) { opts.classList.add('on'); btn.classList.add('on'); }
+}
+let _cobrando = false;
+async function cobroRapido(btn, method) {
+  if (_cobrando) return;
+  const payer = btn.dataset.payer, receiver = btn.dataset.receiver, amount = parseFloat(btn.dataset.amount);
+  if (!S.event || !payer || !receiver || !amount) { toast('Falta elegir recaudador', 'var(--red)'); return; }
+  if (payer.toLowerCase() === receiver.toLowerCase()) { toast('❌ El que pagó y el que cobra no pueden ser la misma persona', 'var(--red)'); return; }
+  _cobrando = true;
+  const fila = btn.closest('.cb-opts').parentElement;
+  const chk = fila.querySelector('.cb-check');
+  fila.querySelectorAll('.cb-opt').forEach(b => b.disabled = true);
+  try {
+    const { data, error } = await sb.from('payments').insert({ event_id: S.event.id, payer, amount, method, receiver }).select();
+    if (error || !data?.length) {
+      toast('❌ No se pudo registrar: ' + (error?.message || 'sin permiso'), 'var(--red)', 5000);
+      fila.querySelectorAll('.cb-opt').forEach(b => b.disabled = false);
+      return;
+    }
+    if (chk) { chk.classList.remove('on'); chk.classList.add('ok'); }
+    if (navigator.vibrate) navigator.vibrate(40);
+    const id = data[0].id;
+    setTimeout(() => renderCuentas(), 350);
+    toastUndo('✅ ' + payer.split(' ')[0].toUpperCase() + ' · ' + fmt(amount) + (method === 'efectivo' ? ' 💵' : ' 📲'), async () => {
+      await sb.from('payments').delete().eq('id', id);
+      await renderCuentas();
+      toast('↩️ Pago deshecho', 'var(--muted)');
+    });
+  } finally { _cobrando = false; }
+}
+
 async function registrarPago(payer, amount, method, receiver) {
   if (!S.event) return;
   if (payer.toLowerCase() === receiver.toLowerCase()) {
@@ -8014,11 +8063,17 @@ async function renderCuentas() {
         '<div style="flex:1;min-width:0"><div style="font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + p.toUpperCase() + '</div>' +
         '<div style="font-size:11px;color:var(--muted);margin-top:1px">Su parte ' + fmt(pp) + (puso > 0 ? ' · Puso ' + fmt(puso) : '') + (misPagos.length ? ' · Pagó ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-family:Bebas Neue,cursive;font-size:22px;line-height:1;color:var(--red)">' + fmt(falta) + '</div><div style="font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px">' + (misPagos.length ? 'resta' : 'debe') + '</div></div>' +
+      (isAdmin() ? '<button class="cb-check" onclick="toggleCobro(this)" aria-label="Cobrar">✓</button>' : '') +
       '</div>' +
       pagosHtml +
-      (isAdmin() ? '<div style="display:flex;gap:7px">' +
-        '<button onclick="abrirModalPago_btn(this)" data-payer="' + p + '" data-amount="' + Math.round(falta) + '" data-receiver="' + recaudador + '" style="flex:1;padding:9px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--fire),var(--ember));color:white;font-size:13px;font-weight:700;cursor:pointer">💰 REGISTRAR PAGO</button>' +
-      '</div>' : '') +
+      (isAdmin() ? (() => {
+        const d = ' data-payer="' + soEsc(p) + '" data-amount="' + Math.round(falta) + '" data-receiver="' + soEsc(recaudador) + '"';
+        return '<div class="cb-opts">' +
+          '<button class="cb-opt" onclick="cobroRapido(this,\'efectivo\')"' + d + '>💵 EFECTIVO</button>' +
+          '<button class="cb-opt" onclick="cobroRapido(this,\'transferencia\')"' + d + '>📲 TRANSF.</button>' +
+          '<button class="cb-opt cb-otro" onclick="abrirModalPago_btn(this)"' + d + '>✏️ OTRO</button>' +
+        '</div>';
+      })() : '') +
     '</div>';
   }).join('');
 
