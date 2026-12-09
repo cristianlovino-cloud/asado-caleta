@@ -401,6 +401,28 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ec-badge{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(245,197,24,.15);color:var(--fire);border:1px solid rgba(245,197,24,.3)}
 .ec-badge.arch{background:var(--ash);color:var(--muted);border-color:var(--rim)}
 .ec-meta{font-size:12px;color:var(--muted)}
+/* v2.61 — Encuesta post-asado anónima */
+.enc-card{cursor:pointer;background:var(--smoke);border:1px solid var(--rim);border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.enc-card.enc-pend{background:linear-gradient(135deg,rgba(245,197,24,.14),rgba(245,197,24,.04));border-color:rgba(245,197,24,.45)}
+.enc-card-t{font-weight:700;font-size:14px;text-transform:uppercase;color:var(--fire)}
+.enc-card-s{font-size:12px;color:var(--muted);margin-top:2px}
+.enc-intro{font-size:13px;color:var(--muted);line-height:1.5;background:var(--ash);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.enc-q{margin-bottom:14px}
+.enc-q-t{font-size:13px;font-weight:700;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.enc-q-v{margin-left:auto;font-size:11px;letter-spacing:1px;color:var(--fire)}
+.enc-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.enc-opt{height:46px;border-radius:12px;border:1px solid var(--rim);background:var(--ash);color:var(--muted);font-family:var(--font-title);font-size:22px;cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent}
+.enc-opt.lit{background:rgba(245,197,24,.16);border-color:rgba(245,197,24,.5);color:var(--fire)}
+.enc-opt.on{background:var(--fire);border-color:var(--fire);color:#1b1b1b;transform:scale(1.06)}
+.enc-gral{display:flex;align-items:center;gap:14px;background:var(--ash);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.enc-gral-n{font-family:var(--font-title);font-size:46px;line-height:1}
+.enc-stars{font-size:22px;color:var(--fire);letter-spacing:2px}
+.enc-res{margin-bottom:12px}
+.enc-res-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;text-transform:uppercase;margin-bottom:5px}
+.enc-bar{height:8px;border-radius:6px;background:var(--ash);overflow:hidden}
+.enc-bar div{height:100%;border-radius:6px}
+.enc-dist{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px}
+.enc-com{font-size:13px;line-height:1.45;padding:9px 12px;margin-bottom:7px;border-left:3px solid var(--fire);background:var(--ash);border-radius:0 10px 10px 0;font-style:italic}
 /* v2.60 — Historial: detalle de asado en solo lectura para todos */
 .hist-back{width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);color:var(--text);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
 .hist-head{margin-bottom:12px}
@@ -896,6 +918,13 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div class="modal" style="max-height:85vh;overflow-y:auto">
     <div class="modal-title">🏆 Estadísticas <button class="modal-close" onclick="closeModal('modal-stats')">X</button></div>
     <div id="modal-stats-content"></div>
+  </div>
+</div>
+<!-- Encuesta post-asado (anónima) -->
+<div class="modal-bg" id="modal-encuesta">
+  <div class="modal" style="max-height:88vh;overflow-y:auto">
+    <div class="modal-title">⭐ Encuesta del asado <button class="modal-close" onclick="closeModal('modal-encuesta')">✕</button></div>
+    <div id="encuesta-body"></div>
   </div>
 </div>
 <!-- Historial de solo lectura, visible para todos los usuarios (no solo admin) -->
@@ -1437,7 +1466,7 @@ async function fetchAll() {
   S.event = evts.find(e=>!e.archived) || evts[0];
   const eid = S.event.id;
 
-  const [pa,ex,tk,mn,cr,sp,rv,vt,vo,ca,cfg,vac,vaco,vacv,pr,sd,so] = await Promise.all([
+  const [pa,ex,tk,mn,cr,sp,rv,vt,vo,ca,cfg,vac,vaco,vacv,pr,sd,so,encV,encR] = await Promise.all([
     sb.from('participants').select('*').order('created_at'),
     sb.from('expenses').select('*').eq('event_id',eid).order('created_at'),
     sb.from('tasks').select('*').eq('event_id',eid).order('created_at'),
@@ -1455,7 +1484,13 @@ async function fetchAll() {
     S.event ? sb.from('payment_requests').select('*').eq('event_id', S.event?.id || 0).order('created_at', { ascending: false }) : Promise.resolve({data:[]}),
     sb.from('special_dates').select('*').order('fecha'),
     sb.from('sorteos').select('*').eq('event_id',eid).order('id',{ascending:false}).limit(1),
+    sb.from('encuesta_votantes').select('id,participant_name').eq('event_id',eid),
+    sb.from('encuesta_respuestas').select('*').eq('event_id',eid),
   ]);
+  // Encuesta: si faltan las tablas en Supabase, la tarjeta simplemente no aparece
+  S.encuestaOk    = !encV?.error && !encR?.error && !!encV?.data;
+  S.encVotantes   = encV?.data || [];
+  S.encRespuestas = encR?.data || [];
   // Fechas especiales (ej: asado familiar fuera del calendario fijo). Si la tabla
   // todavía no existe en Supabase (falta la migración), sd.error viene seteado —
   // no rompemos nada, el calendario simplemente sigue mostrando solo lo calculado.
@@ -5656,6 +5691,7 @@ function renderOverview() {
     vac:        vacCard,
     miEstado:   renderOvMiEstado(miRsvp),
     sorteo:     renderOvSorteo(),
+    encuesta:   renderOvEncuesta(),
     musica:     renderOvMusica(),
     asistencia: renderOvAsistencia(conf, noVan, sinResp),
     pendInv:    renderPendientesInvCard(),
@@ -5666,12 +5702,12 @@ function renderOverview() {
     navidad:    renderOvNavidad()
   };
   const ORDEN = diff === 0
-    ? ['modoDia','hero','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['modoDia','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['banner','hero','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['banner','hero','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['hero','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['banner','asistencia','hero','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['encuesta','hero','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['banner','encuesta','asistencia','hero','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -5882,6 +5918,142 @@ async function chequearGanadoresNuevos() {
 }
 
 // Tarjeta de la portada: la ven todos cuando el sorteo está activo; el admin además la ve para armarlo
+// ══ ENCUESTA POST-ASADO (anónima) ════════════════════════════════════════
+// Dos tablas separadas: 'encuesta_votantes' guarda SOLO quién ya respondió (para que cada uno vote una vez)
+// y 'encuesta_respuestas' guarda las notas SIN nombre ni hora (id uuid al azar), así no se pueden cruzar.
+const ENC_CATS = [
+  { k: 'ambiente',     l: 'Ambiente',     e: '🎉' },
+  { k: 'organizacion', l: 'Organización', e: '📋' },
+  { k: 'comida',       l: 'Comida',       e: '🥩' },
+  { k: 'bebidas',      l: 'Bebidas',      e: '🍷' },
+  { k: 'musica',       l: 'Música',       e: '🎵' }
+];
+const ENC_MIN_RESULTADOS = 3;   // con menos respuestas no se muestran resultados: sería fácil adivinar quién votó qué
+const ENC_TXT = ['', 'MALO', 'FLOJO', 'BIEN', 'MUY BIEN', '¡DE 10!'];
+let _encNotas = {};
+
+function encuestaAbierta() {
+  if (!S.event || !S.encuestaOk) return false;
+  const ev = parseFechaDDMMYYYY(S.event.event_date);
+  const hh = (S.event.time_range || '').match(/(\d{1,2}):(\d{2})/);
+  const inicio = ev + (hh ? (+hh[1] * 60 + +hh[2]) * 60000 : 0);
+  return ahoraAR().getTime() >= inicio;   // se abre a la hora de arranque del asado y queda abierta
+}
+const yaRespondiEncuesta = () => (S.encVotantes || []).some(v => (v.participant_name || '').toLowerCase() === (me || '').toLowerCase());
+const puedoResponderEncuesta = () => !!me && getRsvp(me) === 'si' && !yaRespondiEncuesta();
+
+function renderOvEncuesta() {
+  if (!encuestaAbierta()) return '';
+  const n = (S.encRespuestas || []).length;
+  if (puedoResponderEncuesta()) {
+    return '<div onclick="abrirEncuesta()" class="enc-card enc-pend">' +
+      '<div style="font-size:30px">⭐</div><div style="flex:1"><div class="enc-card-t">¿Cómo estuvo el asado?</div>' +
+      '<div class="enc-card-s">Encuesta anónima · 1 minuto' + (n ? ' · ya respondieron ' + n : '') + '</div></div><div style="font-size:20px">→</div></div>';
+  }
+  if (!yaRespondiEncuesta() && !isAdmin()) return '';
+  return '<div onclick="abrirResultadosEncuesta()" class="enc-card">' +
+    '<div style="font-size:30px">📊</div><div style="flex:1"><div class="enc-card-t" style="color:var(--text)">Resultados de la encuesta</div>' +
+    '<div class="enc-card-s">' + (yaRespondiEncuesta() ? '✅ Ya respondiste · ' : '') + n + ' respuesta' + (n === 1 ? '' : 's') + '</div></div><div style="font-size:20px">→</div></div>';
+}
+
+function abrirEncuesta() {
+  if (!puedoResponderEncuesta()) { abrirResultadosEncuesta(); return; }
+  _encNotas = {};
+  pintarEncuesta();
+  openModal('modal-encuesta');
+}
+function pintarEncuesta() {
+  const body = document.getElementById('encuesta-body');
+  const coment = document.getElementById('enc-libre')?.value || '';
+  body.innerHTML =
+    '<div class="enc-intro">🔒 <b>Es anónima.</b> Nadie, ni el admin, puede ver qué puso cada uno.<br>1 = malo · 5 = ¡de 10!</div>' +
+    ENC_CATS.map(c => {
+      const v = _encNotas[c.k] || 0;
+      return '<div class="enc-q"><div class="enc-q-t">' + c.e + ' ' + c.l + (v ? '<span class="enc-q-v">' + ENC_TXT[v] + '</span>' : '') + '</div><div class="enc-opts">' +
+        [1, 2, 3, 4, 5].map(n => '<button type="button" class="enc-opt' + (v === n ? ' on' : '') + (v && n <= v ? ' lit' : '') + '" onclick="notaEncuesta(\'' + c.k + '\',' + n + ')">' + n + '</button>').join('') +
+        '</div></div>';
+    }).join('') +
+    '<div class="enc-q"><div class="enc-q-t">💬 Libre <span style="font-weight:400;color:var(--muted);font-size:11px">(opcional)</span></div>' +
+    '<textarea id="enc-libre" class="fi" maxlength="500" rows="3" placeholder="Lo que quieras: qué estuvo bueno, qué mejorar..." style="width:100%;resize:vertical;text-transform:none"></textarea></div>' +
+    '<button class="btp" id="enc-enviar" style="width:100%;margin-top:6px" onclick="enviarEncuesta()">ENVIAR ENCUESTA</button>';
+  document.getElementById('enc-libre').value = coment;
+}
+function notaEncuesta(k, n) {
+  _encNotas[k] = n;
+  if (navigator.vibrate) navigator.vibrate(15);
+  pintarEncuesta();
+}
+
+let _encEnviando = false;
+async function enviarEncuesta() {
+  if (_encEnviando) return;
+  const faltan = ENC_CATS.filter(c => !_encNotas[c.k]);
+  if (faltan.length) { toast('Te falta puntuar: ' + faltan.map(c => c.l).join(', '), 'var(--red)', 3500); return; }
+  const libre = (document.getElementById('enc-libre')?.value || '').trim().slice(0, 500);
+  _encEnviando = true;
+  const btn = document.getElementById('enc-enviar');
+  if (btn) { btn.disabled = true; btn.textContent = 'ENVIANDO...'; }
+  try {
+    // 1) Me anoto como "ya votó" (la base no deja anotarse dos veces)
+    const { data: vot, error: e1 } = await sb.from('encuesta_votantes').insert({ event_id: S.event.id, participant_name: me }).select();
+    if (e1 || !vot?.length) {
+      const dup = e1 && (e1.code === '23505' || /duplicate/i.test(e1.message || ''));
+      toast(dup ? 'Ya habías respondido esta encuesta 👍' : '❌ No se pudo enviar: ' + (e1?.message || 'sin permiso'), dup ? 'var(--muted)' : 'var(--red)', 4000);
+      if (dup) { closeModal('modal-encuesta'); await fetchAll(); renderAll(); }
+      return;
+    }
+    // 2) Guardo las notas sin nombre
+    const fila = { event_id: S.event.id, comentario: libre || null };
+    ENC_CATS.forEach(c => fila[c.k] = _encNotas[c.k]);
+    const { error: e2 } = await sb.from('encuesta_respuestas').insert(fila);
+    if (e2) {
+      await sb.from('encuesta_votantes').delete().eq('id', vot[0].id);   // si fallan las notas, deshago el "ya votó"
+      toast('❌ No se pudo guardar: ' + (e2.message || 'error'), 'var(--red)', 5000);
+      return;
+    }
+    closeModal('modal-encuesta');
+    toast('⭐ ¡Gracias! Tu respuesta es anónima', 'var(--green)', 3500);
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+    await fetchAll();
+    renderAll();
+  } finally {
+    _encEnviando = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'ENVIAR ENCUESTA'; }
+  }
+}
+
+// HTML de resultados (se usa también en el historial)
+function htmlResultadosEncuesta(resps, confirmados) {
+  const n = resps.length;
+  if (n < ENC_MIN_RESULTADOS) {
+    return '<div class="enc-intro" style="text-align:center">🔒 Los resultados se muestran cuando haya al menos <b>' + ENC_MIN_RESULTADOS + ' respuestas</b>, para cuidar el anonimato.<br><br>Van <b>' + n + '</b>' + (confirmados ? ' de ' + confirmados : '') + '.</div>';
+  }
+  const prom = k => resps.reduce((a, r) => a + (+r[k] || 0), 0) / n;
+  const general = ENC_CATS.reduce((a, c) => a + prom(c.k), 0) / ENC_CATS.length;
+  const color = v => v >= 4.25 ? 'var(--green)' : v >= 3.25 ? 'var(--fire)' : 'var(--red)';
+  const comentarios = resps.map(r => (r.comentario || '').trim()).filter(Boolean)
+    .map(t => ({ t, r: Math.random() })).sort((a, b) => a.r - b.r).map(x => x.t);   // mezclados, sin orden de llegada
+  return '<div class="enc-gral"><div class="enc-gral-n" style="color:' + color(general) + '">' + general.toFixed(1).replace('.', ',') + '</div>' +
+      '<div><div class="enc-stars">' + '★★★★★'.split('').map((s, i) => '<span style="opacity:' + (general >= i + 0.75 ? 1 : general >= i + 0.25 ? .55 : .18) + '">★</span>').join('') + '</div>' +
+      '<div class="enc-card-s">NOTA GENERAL · ' + n + ' respuesta' + (n === 1 ? '' : 's') + (confirmados ? ' de ' + confirmados : '') + '</div></div></div>' +
+    ENC_CATS.map(c => {
+      const v = prom(c.k);
+      const dist = [1, 2, 3, 4, 5].map(x => resps.filter(r => +r[c.k] === x).length);
+      return '<div class="enc-res"><div class="enc-res-top"><span>' + c.e + ' ' + c.l + '</span><b style="color:' + color(v) + '">' + v.toFixed(1).replace('.', ',') + '</b></div>' +
+        '<div class="enc-bar"><div style="width:' + (v / 5 * 100) + '%;background:' + color(v) + '"></div></div>' +
+        '<div class="enc-dist">' + dist.map((q, i) => '<span>' + (i + 1) + '★ ' + q + '</span>').join('') + '</div></div>';
+    }).join('') +
+    (comentarios.length ? '<div class="hist-sec">💬 LO QUE DIJERON (' + comentarios.length + ')</div>' +
+      comentarios.map(t => '<div class="enc-com">“' + soEsc(t) + '”</div>').join('') : '');
+}
+
+function abrirResultadosEncuesta() {
+  const body = document.getElementById('encuesta-body');
+  body.innerHTML = htmlResultadosEncuesta(S.encRespuestas || [], allP().length) +
+    (puedoResponderEncuesta() ? '<button class="btp" style="width:100%;margin-top:12px" onclick="abrirEncuesta()">⭐ RESPONDER YO TAMBIÉN</button>' : '');
+  openModal('modal-encuesta');
+}
+
 function renderOvSorteo() {
   if (!S.event || S.event.archived || S.event.tipo !== 'familiar') return '';
   const s = S.sorteo;
@@ -7720,13 +7892,14 @@ async function verAsadoHistorial(id) {
   el.parentElement.scrollTop = 0;
   let d = _histCache[id];
   if (!d) {
-    const [rv, ex, mn, so] = await Promise.all([
+    const [rv, ex, mn, so, en] = await Promise.all([
       sb.from('rsvp').select('*').eq('event_id', id),
       sb.from('expenses').select('*').eq('event_id', id).order('created_at'),
       sb.from('menu_items').select('*').eq('event_id', id).order('created_at'),
-      sb.from('sorteos').select('*').eq('event_id', id).order('id', { ascending: false }).limit(1)
+      sb.from('sorteos').select('*').eq('event_id', id).order('id', { ascending: false }).limit(1),
+      sb.from('encuesta_respuestas').select('*').eq('event_id', id)
     ]);
-    d = { rsvp: rv.data || [], gastos: ex.data || [], menu: mn.data || [], sorteo: so?.data?.[0] || null };
+    d = { rsvp: rv.data || [], gastos: ex.data || [], menu: mn.data || [], sorteo: so?.data?.[0] || null, encuesta: en?.data || [] };
     if (ev.archived) _histCache[id] = d;   // los archivados no cambian: no los volvemos a pedir
   }
   const fam = ev.tipo === 'familiar';
@@ -7746,6 +7919,8 @@ async function verAsadoHistorial(id) {
   // Sorteo
   const gan = (d.sorteo?.premios || []).filter(p => p.ganador);
   if (gan.length) h += sec('🎁 SORTEO') + gan.map(p => '<div class="hist-row"><span>🏆 ' + soEsc(p.premio) + '</span><b>' + ganadorTxt(p.ganador) + '</b></div>').join('');
+  // Encuesta
+  if ((d.encuesta || []).length) h += sec('⭐ ENCUESTA') + htmlResultadosEncuesta(d.encuesta, van.length);
   // Quiénes fueron
   h += sec('✅ FUERON (' + van.length + ')') + (van.length
     ? '<div class="hist-chips">' + van.map(r => '<span class="hist-chip">' + soEsc(r.participant_name) + (r.con_pareja ? ' <span style="color:#ff69b4">💑' + (r.pareja_nombre ? ' ' + soEsc(r.pareja_nombre) : '') + '</span>' : '') + '</span>').join('') + '</div>'
