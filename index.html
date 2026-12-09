@@ -401,6 +401,20 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ec-badge{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(245,197,24,.15);color:var(--fire);border:1px solid rgba(245,197,24,.3)}
 .ec-badge.arch{background:var(--ash);color:var(--muted);border-color:var(--rim)}
 .ec-meta{font-size:12px;color:var(--muted)}
+/* v2.60 — Historial: detalle de asado en solo lectura para todos */
+.hist-back{width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);color:var(--text);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.hist-head{margin-bottom:12px}
+.hist-title{text-transform:uppercase;font-family:var(--font-title);font-size:24px;letter-spacing:1.5px;line-height:1.05;margin-bottom:4px}
+.hist-ro{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);border:1px solid var(--rim);border-radius:20px;padding:2px 8px}
+.hist-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.hist-tile{background:var(--smoke);border:1px solid var(--rim);border-radius:12px;padding:10px 4px;text-align:center}
+.hist-n{font-family:var(--font-title);font-size:21px;line-height:1}
+.hist-l{font-size:9px;letter-spacing:1px;color:var(--muted);margin-top:4px}
+.hist-sec{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--fire);margin:14px 0 6px}
+.hist-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rim);font-size:13px;text-transform:uppercase}
+.hist-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hist-chip{padding:5px 9px;border-radius:20px;background:var(--ash);border:1px solid var(--rim);font-size:12px;font-weight:600;text-transform:uppercase}
+.hist-empty{font-size:12px;color:var(--muted);padding:6px 0}
 .ec-stats{display:flex;gap:12px;margin-top:8px}
 .ec-stat{font-size:11px;color:var(--muted)}
 .ec-stat strong{color:var(--text)}
@@ -7696,6 +7710,57 @@ async function renderStats(targetId) {
 }
 
 
+// Detalle de un asado del historial: solo lectura, para todos. No toca el asado activo.
+const _histCache = {};
+async function verAsadoHistorial(id) {
+  const ev = (S.allEvents || []).find(e => e.id === id);
+  const el = document.getElementById('modal-historial-user-content');
+  if (!ev || !el) return;
+  el.innerHTML = '<button class="hist-back" onclick="abrirHistorialUsuario()">← VOLVER AL HISTORIAL</button><div style="text-align:center;padding:30px;color:var(--muted)">Cargando...</div>';
+  el.parentElement.scrollTop = 0;
+  let d = _histCache[id];
+  if (!d) {
+    const [rv, ex, mn, so] = await Promise.all([
+      sb.from('rsvp').select('*').eq('event_id', id),
+      sb.from('expenses').select('*').eq('event_id', id).order('created_at'),
+      sb.from('menu_items').select('*').eq('event_id', id).order('created_at'),
+      sb.from('sorteos').select('*').eq('event_id', id).order('id', { ascending: false }).limit(1)
+    ]);
+    d = { rsvp: rv.data || [], gastos: ex.data || [], menu: mn.data || [], sorteo: so?.data?.[0] || null };
+    if (ev.archived) _histCache[id] = d;   // los archivados no cambian: no los volvemos a pedir
+  }
+  const fam = ev.tipo === 'familiar';
+  const van = d.rsvp.filter(r => r.rsvp === 'si').sort((a, b) => (a.participant_name || '').localeCompare(b.participant_name || '', 'es'));
+  const parejas = van.filter(r => r.con_pareja).length;
+  const total = d.gastos.reduce((a, g) => a + (parseFloat(g.amount) || 0), 0);
+  const pp = van.length ? total / van.length : 0;
+  const tile = (n, l, c) => '<div class="hist-tile"><div class="hist-n" style="color:' + (c || 'var(--text)') + '">' + n + '</div><div class="hist-l">' + l + '</div></div>';
+  const sec = t => '<div class="hist-sec">' + t + '</div>';
+  let h = '<button class="hist-back" onclick="abrirHistorialUsuario()">← VOLVER AL HISTORIAL</button>' +
+    '<div class="hist-head"><div class="hist-title">' + soEsc(ev.title || 'Asado') + '</div>' +
+    '<div class="ec-meta">📅 ' + soEsc(ev.event_date || '') + (ev.time_range ? ' · ' + soEsc(ev.time_range) : '') + (ev.location ? ' · 📍 ' + soEsc(ev.location) : '') + '</div>' +
+    '<div class="hist-ro">👀 SOLO LECTURA</div></div>' +
+    '<div class="hist-tiles">' + tile(van.length, fam ? 'PAREJAS' : 'FUERON', 'var(--green)') +
+      tile(fmt(total), 'GASTADO', 'var(--fire)') + tile(pp ? fmt(pp) : '—', fam ? 'POR PAREJA' : 'POR CABEZA') + '</div>';
+  if (fam && parejas) h += '<div style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 12px">Total de comensales: <b style="color:var(--text)">' + (van.length + parejas) + '</b></div>';
+  // Sorteo
+  const gan = (d.sorteo?.premios || []).filter(p => p.ganador);
+  if (gan.length) h += sec('🎁 SORTEO') + gan.map(p => '<div class="hist-row"><span>🏆 ' + soEsc(p.premio) + '</span><b>' + ganadorTxt(p.ganador) + '</b></div>').join('');
+  // Quiénes fueron
+  h += sec('✅ FUERON (' + van.length + ')') + (van.length
+    ? '<div class="hist-chips">' + van.map(r => '<span class="hist-chip">' + soEsc(r.participant_name) + (r.con_pareja ? ' <span style="color:#ff69b4">💑' + (r.pareja_nombre ? ' ' + soEsc(r.pareja_nombre) : '') + '</span>' : '') + '</span>').join('') + '</div>'
+    : '<div class="hist-empty">No hay asistencia registrada</div>');
+  // Menú
+  if (d.menu.length) h += sec('🍖 MENÚ') + '<div class="hist-chips">' + d.menu.map(m => '<span class="hist-chip">' + (m.emoji ? soEsc(m.emoji) + ' ' : '') + soEsc(m.name || '') + '</span>').join('') + '</div>';
+  // Gastos
+  h += sec('💰 GASTOS (' + d.gastos.length + ')') + (d.gastos.length
+    ? d.gastos.map(g => '<div class="hist-row"><span><b>' + soEsc(g.payer || '') + '</b> · ' + soEsc(g.description || '') +
+        (g.foto_url ? ' <a href="' + soEsc(g.foto_url) + '" target="_blank" rel="noopener" style="text-decoration:none">📷</a>' : '') +
+        '</span><b style="color:var(--fire);white-space:nowrap">' + fmt(parseFloat(g.amount) || 0) + '</b></div>').join('')
+    : '<div class="hist-empty">Sin gastos cargados</div>');
+  el.innerHTML = h;
+}
+
 // ══ HISTORIAL (solo lectura, para todos los usuarios) ═══════════════════
 async function abrirHistorialUsuario() {
   openModal('modal-historial-user');
@@ -7721,10 +7786,10 @@ async function abrirHistorialUsuario() {
     })
     .sort((a,b) => parseFechaDDMMYYYY(b.ev.event_date) - parseFechaDDMMYYYY(a.ev.event_date));
   el.innerHTML = filas.map(f => `
-    <div class="event-card${!f.ev.archived?' current':''}">
+    <div class="event-card${!f.ev.archived?' current':''}" onclick="${f.ev.archived ? 'verAsadoHistorial(' + Number(f.ev.id) + ')' : "closeModal('modal-historial-user')"}">
       <div class="ec-top">
-        <div class="ec-title">${f.ev.title}</div>
-        <span class="ec-badge${f.ev.archived?' arch':''}">${f.ev.archived?'archivado':'activo 🟢'}</span>
+        <div class="ec-title">${soEsc(f.ev.title || '')}</div>
+        <span class="ec-badge${f.ev.archived?' arch':''}">${f.ev.archived?'VER ›':'activo 🟢'}</span>
       </div>
       <div class="ec-meta">📅 ${f.ev.event_date} · ${f.ev.time_range||''} · 📍 ${f.ev.location||''}</div>
       ${f.total>0 ? `<div class="ec-meta" style="margin-top:4px">💰 ${fmt(f.total)} · ${f.gastos} gastos${f.topNombre?' · Pagó más: '+f.topNombre.toUpperCase():''}</div>` : ''}
