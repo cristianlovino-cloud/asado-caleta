@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.67';
+  const APP_VERSION = '2.68';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -413,6 +413,42 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ec-badge{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(245,197,24,.15);color:var(--fire);border:1px solid rgba(245,197,24,.3)}
 .ec-badge.arch{background:var(--ash);color:var(--muted);border-color:var(--rim)}
 .ec-meta{font-size:12px;color:var(--muted)}
+/* v2.61 — Encuesta post-asado anónima */
+.enc-card{cursor:pointer;background:var(--smoke);border:1px solid var(--rim);border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.enc-card.enc-pend{background:linear-gradient(135deg,rgba(245,197,24,.14),rgba(245,197,24,.04));border-color:rgba(245,197,24,.45)}
+.enc-card-t{font-weight:700;font-size:14px;text-transform:uppercase;color:var(--fire)}
+.enc-card-s{font-size:12px;color:var(--muted);margin-top:2px}
+.enc-intro{font-size:13px;color:var(--muted);line-height:1.5;background:var(--ash);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.enc-q{margin-bottom:14px}
+.enc-q-t{font-size:13px;font-weight:700;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.enc-q-v{margin-left:auto;font-size:11px;letter-spacing:1px;color:var(--fire)}
+.enc-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.enc-opt{height:46px;border-radius:12px;border:1px solid var(--rim);background:var(--ash);color:var(--muted);font-family:var(--font-title);font-size:22px;cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent}
+.enc-opt.lit{background:rgba(245,197,24,.16);border-color:rgba(245,197,24,.5);color:var(--fire)}
+.enc-opt.on{background:var(--fire);border-color:var(--fire);color:#1b1b1b;transform:scale(1.06)}
+.enc-gral{display:flex;align-items:center;gap:14px;background:var(--ash);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.enc-gral-n{font-family:var(--font-title);font-size:46px;line-height:1}
+.enc-stars{font-size:22px;color:var(--fire);letter-spacing:2px}
+.enc-res{margin-bottom:12px}
+.enc-res-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;text-transform:uppercase;margin-bottom:5px}
+.enc-bar{height:8px;border-radius:6px;background:var(--ash);overflow:hidden}
+.enc-bar div{height:100%;border-radius:6px}
+.enc-dist{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px}
+.enc-com{font-size:13px;line-height:1.45;padding:9px 12px;margin-bottom:7px;border-left:3px solid var(--fire);background:var(--ash);border-radius:0 10px 10px 0;font-style:italic}
+/* v2.60 — Historial: detalle de asado en solo lectura para todos */
+.hist-back{width:100%;padding:10px;margin-bottom:12px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);color:var(--text);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.hist-head{margin-bottom:12px}
+.hist-title{text-transform:uppercase;font-family:var(--font-title);font-size:24px;letter-spacing:1.5px;line-height:1.05;margin-bottom:4px}
+.hist-ro{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);border:1px solid var(--rim);border-radius:20px;padding:2px 8px}
+.hist-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.hist-tile{background:var(--smoke);border:1px solid var(--rim);border-radius:12px;padding:10px 4px;text-align:center}
+.hist-n{font-family:var(--font-title);font-size:21px;line-height:1}
+.hist-l{font-size:9px;letter-spacing:1px;color:var(--muted);margin-top:4px}
+.hist-sec{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--fire);margin:14px 0 6px}
+.hist-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rim);font-size:13px;text-transform:uppercase}
+.hist-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hist-chip{padding:5px 9px;border-radius:20px;background:var(--ash);border:1px solid var(--rim);font-size:12px;font-weight:600;text-transform:uppercase}
+.hist-empty{font-size:12px;color:var(--muted);padding:6px 0}
 .ec-stats{display:flex;gap:12px;margin-top:8px}
 .ec-stat{font-size:11px;color:var(--muted)}
 .ec-stat strong{color:var(--text)}
@@ -433,6 +469,16 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .empty{text-align:center;padding:26px 14px;color:var(--muted);font-size:13px}
 .empty .em{font-size:36px;margin-bottom:7px}
 .empty-btn{margin-top:12px;padding:9px 18px;border-radius:10px;border:1px solid var(--fire);background:rgba(245,197,24,.1);color:var(--fire);font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase;font-family:inherit}
+/* v2.59 — Cobro rápido estilo café: un check y elegís la modalidad */
+.cb-check{width:40px;height:40px;border-radius:50%;border:2px solid var(--rim);background:transparent;color:var(--muted);font-size:20px;font-weight:800;cursor:pointer;flex-shrink:0;margin-left:4px;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.cb-check.on{border-color:var(--fire);color:var(--fire);background:rgba(245,197,24,.12)}
+.cb-check.ok{border-color:var(--green);background:var(--green);color:#fff;transform:scale(1.1)}
+.cb-opts{display:none;gap:6px;margin-top:4px}
+.cb-opts.on{display:flex;animation:cbIn .18s ease-out}
+.cb-opt{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--rim);background:var(--ash);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cb-opt:active{transform:scale(.96)}
+.cb-opt.cb-otro{flex:.7;color:var(--muted)}
+@keyframes cbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .toast-undo{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--smoke);color:var(--text);border:1px solid var(--rim);padding:8px 8px 8px 16px;border-radius:16px;font-weight:600;font-size:13px;z-index:1000;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw;width:max-content}
 .toast-undo button{padding:7px 14px;border-radius:10px;border:none;background:var(--fire);color:#000;font-weight:800;font-size:12px;cursor:pointer;text-transform:uppercase;font-family:inherit}
 .div{height:1px;background:var(--rim);margin:12px 0}
@@ -481,6 +527,12 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .ov-sp-tile{border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 10px rgba(0,0,0,.45);flex-shrink:0}
 .ov-sp-tile.sin{border:none;box-shadow:none}
 .ov-sp-tile:active{transform:scale(.94)}
+/* v2.58 — Sponsor destacado: más grande, primero, marco dorado */
+.ov-sp-dest{position:relative;flex-shrink:0;margin-top:6px}
+.ov-sp-tile.dest{border:2px solid #f5c542;animation:spGlow 2.4s ease-in-out infinite}
+.ov-sp-tile.sin.dest{border:none;animation:none;filter:drop-shadow(0 0 8px rgba(245,197,66,.75))}
+.ov-sp-star{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#f5b400);color:#3a2400;font-size:12px;line-height:20px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+@keyframes spGlow{0%,100%{box-shadow:0 0 8px rgba(245,197,66,.45),0 2px 10px rgba(0,0,0,.45)}50%{box-shadow:0 0 18px rgba(245,197,66,.85),0 2px 10px rgba(0,0,0,.45)}}
 .ov-hero.con-sp{padding-top:20px}
 .ov-hero-sp{gap:6px}
 .ov-hero.con-sp .ov-hero-big{font-size:clamp(70px,28vw,120px)}
@@ -516,6 +568,16 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .mandi-logo.loco .mj-key{animation-duration:.2s}
 .mandi-logo.loco .mandi-name span{animation-duration:.6s}
 @media (prefers-reduced-motion:reduce){.mandi-logo *{animation:none!important}}
+/* v2.57 — Mandi paseando por la app */
+.mandi-paseo{position:fixed;left:0;z-index:150;width:76px;pointer-events:none;will-change:transform}
+.mandi-paseo .mp-cuerpo{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mandi-paseo .mp-flip{display:block}
+.mandi-paseo.izq .mp-flip{transform:scaleX(-1)}
+.mandi-paseo .mandi-svg{width:76px;height:76px}
+.mp-x{pointer-events:auto;position:absolute;top:-6px;right:-8px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.7);color:#fff;font-size:13px;line-height:22px;text-align:center;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.mp-globo{position:absolute;bottom:84px;left:50%;transform:translateX(-50%) scale(.6);opacity:0;transition:opacity .25s,transform .25s;background:#fff;color:#1b1b1b;font-family:var(--font-title);font-size:15px;letter-spacing:1px;padding:6px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.mp-globo::after{content:'';position:absolute;bottom:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.mp-globo.on{opacity:1;transform:translateX(-50%) scale(1)}
 /* v2.56 — logo en columna central del hero, arriba del countdown */
 .ov-hero-mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ov-hero-mid .ov-hero-clock{flex:none;width:100%}
@@ -847,6 +909,13 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
   <div class="modal" style="max-height:85vh;overflow-y:auto">
     <div class="modal-title">🏆 Estadísticas <button class="modal-close" onclick="closeModal('modal-stats')">X</button></div>
     <div id="modal-stats-content"></div>
+  </div>
+</div>
+<!-- Encuesta post-asado (anónima) -->
+<div class="modal-bg" id="modal-encuesta">
+  <div class="modal" style="max-height:88vh;overflow-y:auto">
+    <div class="modal-title">⭐ Encuesta del asado <button class="modal-close" onclick="closeModal('modal-encuesta')">✕</button></div>
+    <div id="encuesta-body"></div>
   </div>
 </div>
 <!-- Historial de solo lectura, visible para todos los usuarios (no solo admin) -->
@@ -1406,7 +1475,7 @@ async function fetchAll() {
   S.event = evts.find(e=>!e.archived) || evts[0];
   const eid = S.event.id;
 
-  const [pa,ex,tk,mn,cr,sp,rv,vt,vo,ca,cfg,vac,vaco,vacv,pr,sd,so] = await Promise.all([
+  const [pa,ex,tk,mn,cr,sp,rv,vt,vo,ca,cfg,vac,vaco,vacv,pr,sd,so,encV,encR] = await Promise.all([
     sb.from('participants').select('*').order('created_at'),
     sb.from('expenses').select('*').eq('event_id',eid).order('created_at'),
     sb.from('tasks').select('*').eq('event_id',eid).order('created_at'),
@@ -1424,12 +1493,19 @@ async function fetchAll() {
     S.event ? sb.from('payment_requests').select('*').eq('event_id', S.event?.id || 0).order('created_at', { ascending: false }) : Promise.resolve({data:[]}),
     sb.from('special_dates').select('*').order('fecha'),
     sb.from('sorteos').select('*').eq('event_id',eid).order('id',{ascending:false}).limit(1),
+    sb.from('encuesta_votantes').select('id,participant_name').eq('event_id',eid),
+    sb.from('encuesta_respuestas').select('*').eq('event_id',eid),
   ]);
+  // Encuesta: si faltan las tablas en Supabase, la tarjeta simplemente no aparece
+  S.encuestaOk    = !encV?.error && !encR?.error && !!encV?.data;
+  S.encVotantes   = encV?.data || [];
+  S.encRespuestas = encR?.data || [];
   // Fechas especiales (ej: asado familiar fuera del calendario fijo). Si la tabla
   // todavía no existe en Supabase (falta la migración), sd.error viene seteado —
   // no rompemos nada, el calendario simplemente sigue mostrando solo lo calculado.
   S.specialDates = sd?.data || [];
   S.sorteo = so?.data?.[0] || null;   // si falta la tabla 'sorteos', queda en null y nada se rompe
+  if (S.sorteo) setTimeout(() => { if (typeof chequearGanadoresNuevos === 'function') chequearGanadoresNuevos(); }, 300);
   if (pa.data) S.participants = pa.data;
   if (ex.data) S.expenses     = ex.data;
   if (tk.data) S.tasks        = tk.data.filter(t => !t.archived);
@@ -1827,6 +1903,7 @@ function entrarApp(v) {
   });
   subscribe();
   startAutoRefresh();
+  if (typeof MandiPaseo !== 'undefined') MandiPaseo.init();
 }
 function logout(){
   openModal('modal-logout');
@@ -4639,6 +4716,86 @@ function renderMandiLogo() {
     '<div class="mandi-tag">🔥 MANDÍBULAS EN ACCIÓN</div></div></div>';
 }
 
+// ── MANDI DE PASEO: cruza la pantalla cada tanto, se puede cerrar por la sesión ──
+const MandiPaseo = {
+  t: null, el: null, anim: null, ok: false,
+  frases: ['¿Y LA CARNE?', '¡QUÉ HAMBRE!', '¡FALTA POCO!', '¿QUIÉN TRAE HIELO?', '¡A LA PARRILLA!', 'ÑAM ÑAM ÑAM', '¡VAMOS MANDIS!'],
+  init() {
+    if (this.ok) return;
+    this.ok = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (sessionStorage.getItem('mandi_off')) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { clearTimeout(this.t); this.sacar(); }
+      else if (!sessionStorage.getItem('mandi_off')) this.agendar(30000);
+    });
+    this.agendar(25000);
+  },
+  agendar(ms) { clearTimeout(this.t); this.t = setTimeout(() => this.pasear(), ms); },
+  puede() {
+    const app = document.getElementById('app');
+    if (!app || app.style.display === 'none' || document.hidden) return false;
+    // No molestar si hay un modal abierto
+    return ![...document.querySelectorAll('.modal-bg')].some(m => getComputedStyle(m).display !== 'none');
+  },
+  frase() {
+    const r = typeof getRsvp === 'function' && me ? getRsvp(me) : 'si';
+    if (!r) return '¿CONFIRMÁS O QUÉ?';
+    return this.frases[Math.floor(Math.random() * this.frases.length)];
+  },
+  pasear() {
+    if (sessionStorage.getItem('mandi_off')) return;
+    if (!this.puede()) { this.agendar(20000); return; }
+    this.sacar();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const haciaIzq = Math.random() < 0.5;
+    // Altura: casi siempre abajo (arriba de la barra), a veces por el medio
+    const bottom = Math.random() < 0.7 ? 104 : Math.round(vh * (0.35 + Math.random() * 0.2));
+    const el = document.createElement('div');
+    el.className = 'mandi-paseo' + (haciaIzq ? ' izq' : '');
+    el.style.bottom = 'calc(' + bottom + 'px + env(safe-area-inset-bottom,0px))';
+    el.innerHTML = '<div class="mp-globo">' + this.frase() + '</div>' +
+      '<div class="mp-cuerpo mandi-logo" style="margin:0"><span class="mp-flip">' + MANDI_SVG + '</span></div>' +
+      '<button class="mp-x" aria-label="Cerrar">✕</button>';
+    el.querySelector('.mp-cuerpo').onclick = e => { e.stopPropagation(); mandiLoco(e.currentTarget); };
+    el.querySelector('.mp-x').onclick = e => { e.stopPropagation(); this.cerrar(); };
+    document.body.appendChild(el);
+    this.el = el;
+    const fuera = -100, dentro = vw + 100;
+    const x0 = haciaIzq ? dentro : fuera, x1 = haciaIzq ? fuera : dentro;
+    const xm = Math.round(vw * (0.3 + Math.random() * 0.4)) - 38;
+    const dur = 11000;
+    this.anim = el.animate([
+      { transform: 'translateX(' + x0 + 'px)' },
+      { transform: 'translateX(' + xm + 'px)', offset: 0.38 },
+      { transform: 'translateX(' + xm + 'px)', offset: 0.64 },
+      { transform: 'translateX(' + x1 + 'px)' }
+    ], { duration: dur, easing: 'linear', fill: 'forwards' });
+    const globo = el.querySelector('.mp-globo');
+    setTimeout(() => globo && globo.classList.add('on'), dur * 0.40);
+    setTimeout(() => globo && globo.classList.remove('on'), dur * 0.62);
+    this.anim.onfinish = () => {
+      this.sacar();
+      // Vuelve si el usuario sigue en la app: entre 2 y 4 minutos
+      this.agendar(120000 + Math.random() * 120000);
+    };
+  },
+  sacar() {
+    if (this.anim) { this.anim.onfinish = null; this.anim.cancel(); this.anim = null; }
+    if (this.el) { this.el.remove(); this.el = null; }
+  },
+  cerrar() {
+    sessionStorage.setItem('mandi_off', '1');
+    clearTimeout(this.t);
+    if (this.el && this.el.animate) {
+      const el = this.el;
+      el.animate([{ opacity: 1, transform: getComputedStyle(el).transform }, { opacity: 0, transform: getComputedStyle(el).transform + ' scale(.3)' }], { duration: 250, fill: 'forwards' });
+      setTimeout(() => this.sacar(), 260);
+    } else this.sacar();
+    if (typeof toast === 'function') toast('😴 EL MANDI SE FUE A DORMIR HASTA LA PRÓXIMA', 'var(--smoke)', 2500);
+  }
+};
+
 function mandiLoco(el) {
   el.classList.add('loco');
   if (navigator.vibrate) navigator.vibrate([30,40,30,40,30]);
@@ -4657,15 +4814,22 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
     barraPct = total > 0 ? Math.max(0, Math.min(100, (hecho / total) * 100)) : 100;
   }
   const loc = S.event?.location ? '<div class="ov-hero-loc">📍 ' + S.event.location.toUpperCase() + '</div>' : '';
-  const sps = (S.sponsors || []).slice(0, 7);
+  // Destacados (los que pusieron guita) van primero y más grandes. Guardamos el índice original para abrirSponsor().
+  const spsAll = (S.sponsors || []).map((sp, i) => ({ sp, i }));
+  const sps = spsAll.filter(x => x.sp.destacado).concat(spsAll.filter(x => !x.sp.destacado)).slice(0, 7);
   const tam = sps.length <= 3 ? 58 : sps.length <= 5 ? 46 : 38;
-  const colSp = sps.length ? '<div class="ov-hero-sp"><div class="ov-hero-sp-lbl">SPONSORS</div>' + sps.map((sp, i) => {
+  const nDest = sps.filter(x => x.sp.destacado).length;
+  const tamDest = Math.round(tam * (nDest > 2 ? 1.2 : 1.45));
+  const colSp = sps.length ? '<div class="ov-hero-sp"><div class="ov-hero-sp-lbl">SPONSORS</div>' + sps.map(({ sp, i }) => {
     const sinMarco = sp.logo_frame === 'sin_marco';
     const zoom = (sp.logo_zoom || 100) / 100;
+    const dest = !!sp.destacado;
+    const t = dest ? tamDest : tam;
     const inner = sp.logo_url
       ? '<img src="' + soEsc(sp.logo_url) + '" alt="' + soEsc(sp.nombre) + '" loading="lazy" style="width:100%;height:100%;object-fit:contain;transform:scale(' + zoom + ')">'
-      : '<span style="font-size:' + Math.round(tam * 0.45) + 'px">🌍</span>';
-    return '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + '" title=""' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + tam + 'px;height:' + tam + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
+      : '<span style="font-size:' + Math.round(t * 0.45) + 'px">🌍</span>';
+    const tile = '<div class="ov-sp-tile' + (sinMarco ? ' sin' : '') + (dest ? ' dest' : '') + '" title="' + soEsc(sp.nombre) + '" onclick="abrirSponsor(' + i + ')" style="width:' + t + 'px;height:' + t + 'px;background:' + (sinMarco ? 'transparent' : '#fff') + ';cursor:' + (sp.url ? 'pointer' : 'default') + '">' + inner + '</div>';
+    return dest ? '<div class="ov-sp-dest">' + tile + '<span class="ov-sp-star">★</span></div>' : tile;
   }).join('') + '</div>' : '';
   // Columna de confirmados a la izquierda, estilo espejo de sponsors
   const confirmados = (S.participants || []).filter(p => p.active && getRsvp(p.name) === 'si');
@@ -5092,6 +5256,7 @@ function renderSpList(sponsors) {
         '</div>' +
       '</div>' +
       '<div style="display:flex;gap:6px;flex-shrink:0">' +
+        '<button onclick="toggleSpDestacado('+sp.id+','+!!sp.destacado+')" title="Destacar" style="padding:4px 8px;border-radius:6px;border:1px solid '+(sp.destacado?'#f5c542':'var(--rim)')+';background:'+(sp.destacado?'rgba(245,197,66,.18)':'var(--ash)')+';font-size:11px;cursor:pointer;color:'+(sp.destacado?'#f5c542':'var(--muted)')+'">'+(sp.destacado?'★':'☆')+'</button>' +
         '<button onclick="toggleSpActive('+sp.id+','+sp.active+')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);font-size:11px;cursor:pointer;color:var(--muted)">'+(sp.active?'OFF':'ON')+'</button>' +
         '<button onclick="editSponsor('+sp.id+')" style="padding:4px 8px;border-radius:6px;border:1px solid var(--rim);background:var(--ash);font-size:11px;cursor:pointer;color:var(--muted)">✏️</button>' +
         '<button onclick="deleteSponsor('+sp.id+')" style="padding:4px 8px;border-radius:6px;border:none;background:rgba(231,76,60,.15);font-size:11px;cursor:pointer;color:var(--red)">✕</button>' +
@@ -5149,6 +5314,16 @@ function cancelEditSponsor() {
   setSpFrame('placa');
   document.getElementById('sp-form-title').textContent = '➕ NUEVO SPONSOR';
   spPreview();
+}
+
+async function toggleSpDestacado(id, current) {
+  const { error } = await sb.from('sponsors').update({ destacado: !current }).eq('id', id);
+  if (error) { toast('Falta la columna "destacado" en sponsors (correr el SQL)', 'var(--red)', 4000); return; }
+  await fetchAll();
+  const {data} = await sb.from('sponsors').select('*').order('orden', { ascending: true }).order('id', { ascending: true });
+  renderSpList(data || []);
+  renderOverview();
+  toast(current ? '☆ Sponsor sin destacar' : '★ Sponsor destacado');
 }
 
 async function toggleSpActive(id, current) {
@@ -5552,6 +5727,7 @@ function renderOverview() {
     vac:        vacCard,
     miEstado:   renderOvMiEstado(miRsvp),
     sorteo:     renderOvSorteo(),
+    encuesta:   renderOvEncuesta(),
     musica:     renderOvMusica(),
     asistencia: renderOvAsistencia(conf, noVan, sinResp),
     roles:      renderOvRoles(),
@@ -5563,12 +5739,12 @@ function renderOverview() {
     navidad:    renderOvNavidad()
   };
   const ORDEN = diff === 0
-    ? ['modoDia','roles','hero','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['banner','hero','roles','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['banner','asistencia','roles','hero','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['banner','encuesta','asistencia','roles','hero','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -5748,9 +5924,173 @@ function parsePremios(txt) {
 function miNumeroSorteo() {
   return me && S.sorteo ? (S.sorteo.numeros || []).find(n => n.nombre.toLowerCase() === me.toLowerCase()) || null : null;
 }
-const ganadorTxt = g => 'N° ' + g.num + ' · ' + soEsc(g.nombre) + (g.pareja && g.pareja !== 'con pareja' ? ' + ' + soEsc(g.pareja) : '');
+// "Hernán Zubielqui" + pareja "Mariela" → "Hernán y Mariela"
+const primerNombre = t => String(t || '').trim().split(/\s+/)[0] || '';
+const nombreSorteo = g => primerNombre(g.nombre) + (g.pareja && g.pareja !== 'con pareja' ? ' y ' + primerNombre(g.pareja) : '');
+const ganadorTxt = g => 'N° ' + g.num + ' · ' + soEsc(nombreSorteo(g));
+// Ganadores ya mostrados en este celu (para no repetir la animación)
+function sorteoVistos(s) { try { return JSON.parse(localStorage.getItem('sorteo_visto_' + s.id) || '[]'); } catch (e) { return []; } }
+function marcarSorteoVisto(s, orden) {
+  try { const v = sorteoVistos(s); if (!v.includes(orden)) { v.push(orden); localStorage.setItem('sorteo_visto_' + s.id, JSON.stringify(v)); } } catch (e) {}
+}
+// Cuando el admin sortea, a todos los que tienen la app abierta les aparece la misma animación en vivo
+let _revelandoSorteo = false;
+async function chequearGanadoresNuevos() {
+  const s = S.sorteo;
+  if (!s || _sorteando || _revelandoSorteo || document.hidden) return;
+  const app = document.getElementById('app');
+  if (!app || app.style.display === 'none') return;
+  const vistos = sorteoVistos(s);
+  const nuevos = (s.premios || []).filter(p => p.ganador && !vistos.includes(p.orden));
+  if (!nuevos.length) return;
+  _revelandoSorteo = true;
+  try {
+    for (const p of nuevos) {
+      marcarSorteoVisto(s, p.orden);
+      // Si se sorteó hace más de 2 horas (ej. abre la app al otro día) no lo animamos: queda en la tarjeta de Inicio
+      const reciente = !p.at || (Date.now() - new Date(p.at).getTime()) < 2 * 3600 * 1000;
+      if (reciente) await animarSorteo(p.premio, s.numeros || [], p.ganador);
+    }
+  } finally { _revelandoSorteo = false; }
+}
 
 // Tarjeta de la portada: la ven todos cuando el sorteo está activo; el admin además la ve para armarlo
+// ══ ENCUESTA POST-ASADO (anónima) ════════════════════════════════════════
+// Dos tablas separadas: 'encuesta_votantes' guarda SOLO quién ya respondió (para que cada uno vote una vez)
+// y 'encuesta_respuestas' guarda las notas SIN nombre ni hora (id uuid al azar), así no se pueden cruzar.
+const ENC_CATS = [
+  { k: 'ambiente',     l: 'Ambiente',     e: '🎉' },
+  { k: 'organizacion', l: 'Organización', e: '📋' },
+  { k: 'comida',       l: 'Comida',       e: '🥩' },
+  { k: 'bebidas',      l: 'Bebidas',      e: '🍷' },
+  { k: 'musica',       l: 'Música',       e: '🎵' }
+];
+const ENC_MIN_RESULTADOS = 3;   // con menos respuestas no se muestran resultados: sería fácil adivinar quién votó qué
+const ENC_TXT = ['', 'MALO', 'FLOJO', 'BIEN', 'MUY BIEN', '¡DE 10!'];
+let _encNotas = {};
+
+function encuestaAbierta() {
+  if (!S.event || !S.encuestaOk) return false;
+  const ev = parseFechaDDMMYYYY(S.event.event_date);
+  const hh = (S.event.time_range || '').match(/(\d{1,2}):(\d{2})/);
+  const inicio = ev + (hh ? (+hh[1] * 60 + +hh[2]) * 60000 : 0);
+  return ahoraAR().getTime() >= inicio;   // se abre a la hora de arranque del asado y queda abierta
+}
+const yaRespondiEncuesta = () => (S.encVotantes || []).some(v => (v.participant_name || '').toLowerCase() === (me || '').toLowerCase());
+const puedoResponderEncuesta = () => !!me && getRsvp(me) === 'si' && !yaRespondiEncuesta();
+
+function renderOvEncuesta() {
+  if (!encuestaAbierta()) return '';
+  const n = (S.encRespuestas || []).length;
+  if (puedoResponderEncuesta()) {
+    return '<div onclick="abrirEncuesta()" class="enc-card enc-pend">' +
+      '<div style="font-size:30px">⭐</div><div style="flex:1"><div class="enc-card-t">¿Cómo estuvo el asado?</div>' +
+      '<div class="enc-card-s">Encuesta anónima · 1 minuto' + (n ? ' · ya respondieron ' + n : '') + '</div></div><div style="font-size:20px">→</div></div>';
+  }
+  if (!yaRespondiEncuesta() && !isAdmin()) return '';
+  return '<div onclick="abrirResultadosEncuesta()" class="enc-card">' +
+    '<div style="font-size:30px">📊</div><div style="flex:1"><div class="enc-card-t" style="color:var(--text)">Resultados de la encuesta</div>' +
+    '<div class="enc-card-s">' + (yaRespondiEncuesta() ? '✅ Ya respondiste · ' : '') + n + ' respuesta' + (n === 1 ? '' : 's') + '</div></div><div style="font-size:20px">→</div></div>';
+}
+
+function abrirEncuesta() {
+  if (!puedoResponderEncuesta()) { abrirResultadosEncuesta(); return; }
+  _encNotas = {};
+  pintarEncuesta();
+  openModal('modal-encuesta');
+}
+function pintarEncuesta() {
+  const body = document.getElementById('encuesta-body');
+  const coment = document.getElementById('enc-libre')?.value || '';
+  body.innerHTML =
+    '<div class="enc-intro">🔒 <b>Es anónima.</b> Nadie, ni el admin, puede ver qué puso cada uno.<br>1 = malo · 5 = ¡de 10!</div>' +
+    ENC_CATS.map(c => {
+      const v = _encNotas[c.k] || 0;
+      return '<div class="enc-q"><div class="enc-q-t">' + c.e + ' ' + c.l + (v ? '<span class="enc-q-v">' + ENC_TXT[v] + '</span>' : '') + '</div><div class="enc-opts">' +
+        [1, 2, 3, 4, 5].map(n => '<button type="button" class="enc-opt' + (v === n ? ' on' : '') + (v && n <= v ? ' lit' : '') + '" onclick="notaEncuesta(\'' + c.k + '\',' + n + ')">' + n + '</button>').join('') +
+        '</div></div>';
+    }).join('') +
+    '<div class="enc-q"><div class="enc-q-t">💬 Libre <span style="font-weight:400;color:var(--muted);font-size:11px">(opcional)</span></div>' +
+    '<textarea id="enc-libre" class="fi" maxlength="500" rows="3" placeholder="Lo que quieras: qué estuvo bueno, qué mejorar..." style="width:100%;resize:vertical;text-transform:none"></textarea></div>' +
+    '<button class="btp" id="enc-enviar" style="width:100%;margin-top:6px" onclick="enviarEncuesta()">ENVIAR ENCUESTA</button>';
+  document.getElementById('enc-libre').value = coment;
+}
+function notaEncuesta(k, n) {
+  _encNotas[k] = n;
+  if (navigator.vibrate) navigator.vibrate(15);
+  pintarEncuesta();
+}
+
+let _encEnviando = false;
+async function enviarEncuesta() {
+  if (_encEnviando) return;
+  const faltan = ENC_CATS.filter(c => !_encNotas[c.k]);
+  if (faltan.length) { toast('Te falta puntuar: ' + faltan.map(c => c.l).join(', '), 'var(--red)', 3500); return; }
+  const libre = (document.getElementById('enc-libre')?.value || '').trim().slice(0, 500);
+  _encEnviando = true;
+  const btn = document.getElementById('enc-enviar');
+  if (btn) { btn.disabled = true; btn.textContent = 'ENVIANDO...'; }
+  try {
+    // 1) Me anoto como "ya votó" (la base no deja anotarse dos veces)
+    const { data: vot, error: e1 } = await sb.from('encuesta_votantes').insert({ event_id: S.event.id, participant_name: me }).select();
+    if (e1 || !vot?.length) {
+      const dup = e1 && (e1.code === '23505' || /duplicate/i.test(e1.message || ''));
+      toast(dup ? 'Ya habías respondido esta encuesta 👍' : '❌ No se pudo enviar: ' + (e1?.message || 'sin permiso'), dup ? 'var(--muted)' : 'var(--red)', 4000);
+      if (dup) { closeModal('modal-encuesta'); await fetchAll(); renderAll(); }
+      return;
+    }
+    // 2) Guardo las notas sin nombre
+    const fila = { event_id: S.event.id, comentario: libre || null };
+    ENC_CATS.forEach(c => fila[c.k] = _encNotas[c.k]);
+    const { error: e2 } = await sb.from('encuesta_respuestas').insert(fila);
+    if (e2) {
+      await sb.from('encuesta_votantes').delete().eq('id', vot[0].id);   // si fallan las notas, deshago el "ya votó"
+      toast('❌ No se pudo guardar: ' + (e2.message || 'error'), 'var(--red)', 5000);
+      return;
+    }
+    closeModal('modal-encuesta');
+    toast('⭐ ¡Gracias! Tu respuesta es anónima', 'var(--green)', 3500);
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+    await fetchAll();
+    renderAll();
+  } finally {
+    _encEnviando = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'ENVIAR ENCUESTA'; }
+  }
+}
+
+// HTML de resultados (se usa también en el historial)
+function htmlResultadosEncuesta(resps, confirmados) {
+  const n = resps.length;
+  if (n < ENC_MIN_RESULTADOS) {
+    return '<div class="enc-intro" style="text-align:center">🔒 Los resultados se muestran cuando haya al menos <b>' + ENC_MIN_RESULTADOS + ' respuestas</b>, para cuidar el anonimato.<br><br>Van <b>' + n + '</b>' + (confirmados ? ' de ' + confirmados : '') + '.</div>';
+  }
+  const prom = k => resps.reduce((a, r) => a + (+r[k] || 0), 0) / n;
+  const general = ENC_CATS.reduce((a, c) => a + prom(c.k), 0) / ENC_CATS.length;
+  const color = v => v >= 4.25 ? 'var(--green)' : v >= 3.25 ? 'var(--fire)' : 'var(--red)';
+  const comentarios = resps.map(r => (r.comentario || '').trim()).filter(Boolean)
+    .map(t => ({ t, r: Math.random() })).sort((a, b) => a.r - b.r).map(x => x.t);   // mezclados, sin orden de llegada
+  return '<div class="enc-gral"><div class="enc-gral-n" style="color:' + color(general) + '">' + general.toFixed(1).replace('.', ',') + '</div>' +
+      '<div><div class="enc-stars">' + '★★★★★'.split('').map((s, i) => '<span style="opacity:' + (general >= i + 0.75 ? 1 : general >= i + 0.25 ? .55 : .18) + '">★</span>').join('') + '</div>' +
+      '<div class="enc-card-s">NOTA GENERAL · ' + n + ' respuesta' + (n === 1 ? '' : 's') + (confirmados ? ' de ' + confirmados : '') + '</div></div></div>' +
+    ENC_CATS.map(c => {
+      const v = prom(c.k);
+      const dist = [1, 2, 3, 4, 5].map(x => resps.filter(r => +r[c.k] === x).length);
+      return '<div class="enc-res"><div class="enc-res-top"><span>' + c.e + ' ' + c.l + '</span><b style="color:' + color(v) + '">' + v.toFixed(1).replace('.', ',') + '</b></div>' +
+        '<div class="enc-bar"><div style="width:' + (v / 5 * 100) + '%;background:' + color(v) + '"></div></div>' +
+        '<div class="enc-dist">' + dist.map((q, i) => '<span>' + (i + 1) + '★ ' + q + '</span>').join('') + '</div></div>';
+    }).join('') +
+    (comentarios.length ? '<div class="hist-sec">💬 LO QUE DIJERON (' + comentarios.length + ')</div>' +
+      comentarios.map(t => '<div class="enc-com">“' + soEsc(t) + '”</div>').join('') : '');
+}
+
+function abrirResultadosEncuesta() {
+  const body = document.getElementById('encuesta-body');
+  body.innerHTML = htmlResultadosEncuesta(S.encRespuestas || [], allP().length) +
+    (puedoResponderEncuesta() ? '<button class="btp" style="width:100%;margin-top:12px" onclick="abrirEncuesta()">⭐ RESPONDER YO TAMBIÉN</button>' : '');
+  openModal('modal-encuesta');
+}
+
 function renderOvSorteo() {
   if (!S.event || S.event.archived || S.event.tipo !== 'familiar') return '';
   const s = S.sorteo;
@@ -5814,18 +6154,22 @@ function renderSorteoModal() {
     <button class="btg" style="width:100%;margin-top:16px;color:var(--red);border-color:var(--red)" onclick="reiniciarSorteo()">🗑 Reiniciar sorteo</button>`;
 }
 
+let _activandoSorteo = false;
 async function activarSorteo() {
+  if (_activandoSorteo || S.sorteo) return;   // evita doble toque y sorteos duplicados
   const conf = confirmadosParaSorteo();
   if (conf.length < 2) { toast('Hacen falta al menos 2 confirmados', 'var(--red)'); return; }
   const premios = parsePremios(document.getElementById('so-premios')?.value);
   if (!premios.length) { toast('Cargá al menos un premio', 'var(--red)'); return; }
   if (premios.length > conf.length) { toast('Hay más premios (' + premios.length + ') que participantes (' + conf.length + ')', 'var(--red)', 4000); return; }
-  const { error } = await sb.from('sorteos').insert({
+  _activandoSorteo = true;
+  const { data: creado, error } = await sb.from('sorteos').insert({
     event_id: S.event.id,
     numeros: conf.map((p, i) => filaSorteo(p, i + 1)),
     premios: premios.map((t, i) => ({ orden: i + 1, premio: t, ganador: null }))
-  });
-  if (error) { toast('❌ No se pudo crear. ¿Falta crear la tabla "sorteos" en Supabase?', 'var(--red)', 5000); return; }
+  }).select();
+  _activandoSorteo = false;
+  if (error || !creado?.length) { toast('❌ No se pudo crear. Revisá la tabla "sorteos" y sus permisos en Supabase', 'var(--red)', 5000); return; }
   await fetchAll();
   renderSorteoModal();
   toast('🎟️ Sorteo activado con ' + conf.length + ' números', 'var(--green)');
@@ -5838,8 +6182,8 @@ async function sumarNuevosSorteo() {
   if (!nuevos.length) return;
   let sig = Math.max(0, ...(s.numeros || []).map(n => n.num)) + 1;
   const numeros = [...(s.numeros || []), ...nuevos.map(p => filaSorteo(p, sig++))];
-  const { error } = await sb.from('sorteos').update({ numeros }).eq('id', s.id);
-  if (error) { toast('❌ No se pudieron sumar', 'var(--red)'); return; }
+  const { data: ok, error } = await sb.from('sorteos').update({ numeros }).eq('id', s.id).select();
+  if (error || !ok?.length) { toast('❌ No se pudieron sumar (permisos de la tabla sorteos)', 'var(--red)', 4000); return; }
   await fetchAll(); renderSorteoModal();
   toast('➕ Se sumaron ' + nuevos.length, 'var(--green)');
 }
@@ -5856,10 +6200,13 @@ async function sortearSiguiente() {
   _sorteando = true;
   try {
     const gan = elegibles[azarEntero(elegibles.length)];
-    await animarSorteo(s.premios[idx].premio, elegibles, gan);
     const premios = s.premios.map((p, i) => i === idx ? { ...p, ganador: { num: gan.num, nombre: gan.nombre, pareja: gan.pareja }, at: new Date().toISOString() } : p);
-    const { error } = await sb.from('sorteos').update({ premios }).eq('id', s.id);
-    if (error) { toast('❌ No se pudo guardar el resultado, volvé a sortear', 'var(--red)', 5000); return; }
+    // Se guarda primero: si se corta internet o se cierra la app durante la animación, el ganador ya quedó registrado.
+    const { data: ok, error } = await sb.from('sorteos').update({ premios }).eq('id', s.id).select();
+    if (error || !ok?.length) { toast('❌ No se pudo guardar. Revisá la conexión y volvé a tocar SORTEAR', 'var(--red)', 5000); return; }
+    S.sorteo = ok[0];
+    marcarSorteoVisto(ok[0], premios[idx].orden);
+    await animarSorteo(s.premios[idx].premio, elegibles, gan);
     await fetchAll();
     renderSorteoModal();
   } finally { _sorteando = false; }
@@ -5882,7 +6229,8 @@ function animarSorteo(premio, elegibles, gan) {
       if (revelado) return;
       revelado = true; clearInterval(iv);
       numEl.textContent = gan.num; numEl.style.color = 'var(--green)';
-      nomEl.innerHTML = '🏆 ' + soEsc(gan.nombre) + (gan.pareja && gan.pareja !== 'con pareja' ? '<br><span style="font-size:16px">+ ' + soEsc(gan.pareja) + '</span>' : '');
+      const esMio = me && gan.nombre.toLowerCase() === me.toLowerCase();
+      nomEl.innerHTML = '🏆 ' + soEsc(nombreSorteo(gan)) + (esMio ? '<div style="font-size:30px;color:var(--gold);margin-top:10px;font-family:var(--font-title);letter-spacing:2px">🎉 ¡GANASTE VOS! 🎉</div>' : '');
       hint.textContent = 'Tocá para cerrar';
       if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
       confetiSorteo();
@@ -5908,8 +6256,8 @@ function confetiSorteo() {
 async function reiniciarSorteo() {
   closeModal('modal-sorteo');
   if (!(await showConfirm('¿Reiniciar el sorteo? Se pierden los números asignados y los ganadores.', { icon: '🗑' }))) { openModal('modal-sorteo'); return; }
-  const { error } = await sb.from('sorteos').delete().eq('event_id', S.event.id);
-  if (error) toast('❌ No se pudo reiniciar', 'var(--red)');
+  const { data: borrados, error } = await sb.from('sorteos').delete().eq('event_id', S.event.id).select();
+  if (error || !borrados?.length) toast('❌ No se pudo reiniciar (permisos de la tabla sorteos)', 'var(--red)', 4000);
   await fetchAll();
   openModal('modal-sorteo');
 }
@@ -5917,7 +6265,7 @@ async function reiniciarSorteo() {
 async function compartirSorteo() {
   const s = S.sorteo; if (!s) return;
   let msg = `🎁 *SORTEO · ${(S.event.title || 'Asado').toUpperCase()}*\n\n` +
-    (s.premios || []).map(p => `🎁 ${p.premio}: ` + (p.ganador ? `🏆 N° ${p.ganador.num} · ${p.ganador.nombre}${p.ganador.pareja && p.ganador.pareja !== 'con pareja' ? ' + ' + p.ganador.pareja : ''}` : '⏳ pendiente')).join('\n');
+    (s.premios || []).map(p => `🎁 ${p.premio}: ` + (p.ganador ? `🏆 N° ${p.ganador.num} · ${nombreSorteo(p.ganador)}` : '⏳ pendiente')).join('\n');
   if (navigator.share) { try { await navigator.share({ text: msg }); } catch (e) {} return; }
   navigator.clipboard.writeText(msg).then(() => toast('📋 Copiado', 'var(--green)')).catch(() => toast('❌ No se pudo copiar', 'var(--red)'));
 }
@@ -7577,6 +7925,60 @@ async function renderStats(targetId) {
 }
 
 
+// Detalle de un asado del historial: solo lectura, para todos. No toca el asado activo.
+const _histCache = {};
+async function verAsadoHistorial(id) {
+  const ev = (S.allEvents || []).find(e => e.id === id);
+  const el = document.getElementById('modal-historial-user-content');
+  if (!ev || !el) return;
+  el.innerHTML = '<button class="hist-back" onclick="abrirHistorialUsuario()">← VOLVER AL HISTORIAL</button><div style="text-align:center;padding:30px;color:var(--muted)">Cargando...</div>';
+  el.parentElement.scrollTop = 0;
+  let d = _histCache[id];
+  if (!d) {
+    const [rv, ex, mn, so, en] = await Promise.all([
+      sb.from('rsvp').select('*').eq('event_id', id),
+      sb.from('expenses').select('*').eq('event_id', id).order('created_at'),
+      sb.from('menu_items').select('*').eq('event_id', id).order('created_at'),
+      sb.from('sorteos').select('*').eq('event_id', id).order('id', { ascending: false }).limit(1),
+      sb.from('encuesta_respuestas').select('*').eq('event_id', id)
+    ]);
+    d = { rsvp: rv.data || [], gastos: ex.data || [], menu: mn.data || [], sorteo: so?.data?.[0] || null, encuesta: en?.data || [] };
+    if (ev.archived) _histCache[id] = d;   // los archivados no cambian: no los volvemos a pedir
+  }
+  const fam = ev.tipo === 'familiar';
+  const van = d.rsvp.filter(r => r.rsvp === 'si').sort((a, b) => (a.participant_name || '').localeCompare(b.participant_name || '', 'es'));
+  const parejas = van.filter(r => r.con_pareja).length;
+  const total = d.gastos.reduce((a, g) => a + (parseFloat(g.amount) || 0), 0);
+  const pp = van.length ? total / van.length : 0;
+  const tile = (n, l, c) => '<div class="hist-tile"><div class="hist-n" style="color:' + (c || 'var(--text)') + '">' + n + '</div><div class="hist-l">' + l + '</div></div>';
+  const sec = t => '<div class="hist-sec">' + t + '</div>';
+  let h = '<button class="hist-back" onclick="abrirHistorialUsuario()">← VOLVER AL HISTORIAL</button>' +
+    '<div class="hist-head"><div class="hist-title">' + soEsc(ev.title || 'Asado') + '</div>' +
+    '<div class="ec-meta">📅 ' + soEsc(ev.event_date || '') + (ev.time_range ? ' · ' + soEsc(ev.time_range) : '') + (ev.location ? ' · 📍 ' + soEsc(ev.location) : '') + '</div>' +
+    '<div class="hist-ro">👀 SOLO LECTURA</div></div>' +
+    '<div class="hist-tiles">' + tile(van.length, fam ? 'PAREJAS' : 'FUERON', 'var(--green)') +
+      tile(fmt(total), 'GASTADO', 'var(--fire)') + tile(pp ? fmt(pp) : '—', fam ? 'POR PAREJA' : 'POR CABEZA') + '</div>';
+  if (fam && parejas) h += '<div style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 12px">Total de comensales: <b style="color:var(--text)">' + (van.length + parejas) + '</b></div>';
+  // Sorteo
+  const gan = (d.sorteo?.premios || []).filter(p => p.ganador);
+  if (gan.length) h += sec('🎁 SORTEO') + gan.map(p => '<div class="hist-row"><span>🏆 ' + soEsc(p.premio) + '</span><b>' + ganadorTxt(p.ganador) + '</b></div>').join('');
+  // Encuesta
+  if ((d.encuesta || []).length) h += sec('⭐ ENCUESTA') + htmlResultadosEncuesta(d.encuesta, van.length);
+  // Quiénes fueron
+  h += sec('✅ FUERON (' + van.length + ')') + (van.length
+    ? '<div class="hist-chips">' + van.map(r => '<span class="hist-chip">' + soEsc(r.participant_name) + (r.con_pareja ? ' <span style="color:#ff69b4">💑' + (r.pareja_nombre ? ' ' + soEsc(r.pareja_nombre) : '') + '</span>' : '') + '</span>').join('') + '</div>'
+    : '<div class="hist-empty">No hay asistencia registrada</div>');
+  // Menú
+  if (d.menu.length) h += sec('🍖 MENÚ') + '<div class="hist-chips">' + d.menu.map(m => '<span class="hist-chip">' + (m.emoji ? soEsc(m.emoji) + ' ' : '') + soEsc(m.name || '') + '</span>').join('') + '</div>';
+  // Gastos
+  h += sec('💰 GASTOS (' + d.gastos.length + ')') + (d.gastos.length
+    ? d.gastos.map(g => '<div class="hist-row"><span><b>' + soEsc(g.payer || '') + '</b> · ' + soEsc(g.description || '') +
+        (g.foto_url ? ' <a href="' + soEsc(g.foto_url) + '" target="_blank" rel="noopener" style="text-decoration:none">📷</a>' : '') +
+        '</span><b style="color:var(--fire);white-space:nowrap">' + fmt(parseFloat(g.amount) || 0) + '</b></div>').join('')
+    : '<div class="hist-empty">Sin gastos cargados</div>');
+  el.innerHTML = h;
+}
+
 // ══ HISTORIAL (solo lectura, para todos los usuarios) ═══════════════════
 async function abrirHistorialUsuario() {
   openModal('modal-historial-user');
@@ -7602,10 +8004,10 @@ async function abrirHistorialUsuario() {
     })
     .sort((a,b) => parseFechaDDMMYYYY(b.ev.event_date) - parseFechaDDMMYYYY(a.ev.event_date));
   el.innerHTML = filas.map(f => `
-    <div class="event-card${!f.ev.archived?' current':''}">
+    <div class="event-card${!f.ev.archived?' current':''}" onclick="${f.ev.archived ? 'verAsadoHistorial(' + Number(f.ev.id) + ')' : "closeModal('modal-historial-user')"}">
       <div class="ec-top">
-        <div class="ec-title">${f.ev.title}</div>
-        <span class="ec-badge${f.ev.archived?' arch':''}">${f.ev.archived?'archivado':'activo 🟢'}</span>
+        <div class="ec-title">${soEsc(f.ev.title || '')}</div>
+        <span class="ec-badge${f.ev.archived?' arch':''}">${f.ev.archived?'VER ›':'activo 🟢'}</span>
       </div>
       <div class="ec-meta">📅 ${f.ev.event_date} · ${f.ev.time_range||''} · 📍 ${f.ev.location||''}</div>
       ${f.total>0 ? `<div class="ec-meta" style="margin-top:4px">💰 ${fmt(f.total)} · ${f.gastos} gastos${f.topNombre?' · Pagó más: '+f.topNombre.toUpperCase():''}</div>` : ''}
@@ -7636,6 +8038,45 @@ async function fetchPayments() {
 }
 
 // Pago registrado por admin: quién pagó, cuánto, cómo, a quién
+// Cobro rápido: tocás el ✓ del deudor, elegís 💵 o 📲 y queda registrado por el total (con Deshacer)
+function toggleCobro(btn) {
+  const fila = btn.parentElement.parentElement;
+  const opts = fila.querySelector('.cb-opts');
+  if (!opts) return;
+  const abrir = !opts.classList.contains('on');
+  document.querySelectorAll('.cb-opts.on').forEach(o => o.classList.remove('on'));
+  document.querySelectorAll('.cb-check.on').forEach(b => b.classList.remove('on'));
+  if (abrir) { opts.classList.add('on'); btn.classList.add('on'); }
+}
+let _cobrando = false;
+async function cobroRapido(btn, method) {
+  if (_cobrando) return;
+  const payer = btn.dataset.payer, receiver = btn.dataset.receiver, amount = parseFloat(btn.dataset.amount);
+  if (!S.event || !payer || !receiver || !amount) { toast('Falta elegir recaudador', 'var(--red)'); return; }
+  if (payer.toLowerCase() === receiver.toLowerCase()) { toast('❌ El que pagó y el que cobra no pueden ser la misma persona', 'var(--red)'); return; }
+  _cobrando = true;
+  const fila = btn.closest('.cb-opts').parentElement;
+  const chk = fila.querySelector('.cb-check');
+  fila.querySelectorAll('.cb-opt').forEach(b => b.disabled = true);
+  try {
+    const { data, error } = await sb.from('payments').insert({ event_id: S.event.id, payer, amount, method, receiver }).select();
+    if (error || !data?.length) {
+      toast('❌ No se pudo registrar: ' + (error?.message || 'sin permiso'), 'var(--red)', 5000);
+      fila.querySelectorAll('.cb-opt').forEach(b => b.disabled = false);
+      return;
+    }
+    if (chk) { chk.classList.remove('on'); chk.classList.add('ok'); }
+    if (navigator.vibrate) navigator.vibrate(40);
+    const id = data[0].id;
+    setTimeout(() => renderCuentas(), 350);
+    toastUndo('✅ ' + payer.split(' ')[0].toUpperCase() + ' · ' + fmt(amount) + (method === 'efectivo' ? ' 💵' : ' 📲'), async () => {
+      await sb.from('payments').delete().eq('id', id);
+      await renderCuentas();
+      toast('↩️ Pago deshecho', 'var(--muted)');
+    });
+  } finally { _cobrando = false; }
+}
+
 async function registrarPago(payer, amount, method, receiver) {
   if (!S.event) return;
   if (payer.toLowerCase() === receiver.toLowerCase()) {
@@ -7905,11 +8346,17 @@ async function renderCuentas() {
         '<div style="flex:1;min-width:0"><div style="font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + p.toUpperCase() + '</div>' +
         '<div style="font-size:11px;color:var(--muted);margin-top:1px">Su parte ' + fmt(pp) + (puso > 0 ? ' · Puso ' + fmt(puso) : '') + (misPagos.length ? ' · Pagó ' + fmt(misPagos.reduce((a,x)=>a+x.amount,0)) : '') + '</div></div>' +
         '<div style="text-align:right"><div style="font-family:Bebas Neue,cursive;font-size:22px;line-height:1;color:var(--red)">' + fmt(falta) + '</div><div style="font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px">' + (misPagos.length ? 'resta' : 'debe') + '</div></div>' +
+      (isAdmin() ? '<button class="cb-check" onclick="toggleCobro(this)" aria-label="Cobrar">✓</button>' : '') +
       '</div>' +
       pagosHtml +
-      (isAdmin() ? '<div style="display:flex;gap:7px">' +
-        '<button onclick="abrirModalPago_btn(this)" data-payer="' + p + '" data-amount="' + Math.round(falta) + '" data-receiver="' + recaudador + '" style="flex:1;padding:9px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--fire),var(--ember));color:white;font-size:13px;font-weight:700;cursor:pointer">💰 REGISTRAR PAGO</button>' +
-      '</div>' : '') +
+      (isAdmin() ? (() => {
+        const d = ' data-payer="' + soEsc(p) + '" data-amount="' + Math.round(falta) + '" data-receiver="' + soEsc(recaudador) + '"';
+        return '<div class="cb-opts">' +
+          '<button class="cb-opt" onclick="cobroRapido(this,\'efectivo\')"' + d + '>💵 EFECTIVO</button>' +
+          '<button class="cb-opt" onclick="cobroRapido(this,\'transferencia\')"' + d + '>📲 TRANSF.</button>' +
+          '<button class="cb-opt cb-otro" onclick="abrirModalPago_btn(this)"' + d + '>✏️ OTRO</button>' +
+        '</div>';
+      })() : '') +
     '</div>';
   }).join('');
 
@@ -8028,6 +8475,7 @@ function arrancarSesion() {
     .catch(e=>{ console.error('fetchAll error:',e); hideSplash(); renderAll(); });
   subscribe();
   startAutoRefresh();
+  if (typeof MandiPaseo !== 'undefined') MandiPaseo.init();
 }
 if (me && isAdmin()) {
   // El admin siempre pasa por el PIN (o por el token de un dispositivo ya verificado)
