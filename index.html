@@ -287,6 +287,18 @@ body {
 .tab.active .ti{transform:translateY(-1px) scale(1.08)}
 #mas-menu{display:none;position:fixed;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:160;background:var(--smoke);border:1px solid var(--rim);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:6px;min-width:170px;animation:panelIn .16s ease-out}
 #mas-menu.open{display:block}
+.adm-sec{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--fire);text-transform:uppercase;margin:16px 2px 8px}
+.modal-title + .adm-sec{margin-top:0}
+.adm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.adm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:10px 6px;border-radius:14px;border:1px solid var(--rim);background:var(--card);color:var(--text);cursor:pointer;transition:transform .1s}
+.adm-tile:active{transform:scale(.95);background:rgba(245,197,24,.12)}
+.adm-ic{font-size:26px;line-height:1}
+.adm-lb{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;text-align:center;line-height:1.2}
+.adm-tile.warn{border-color:rgba(245,166,35,.5)}
+.adm-tile.warn .adm-lb{color:var(--fire)}
+.adm-tile.danger{border-color:rgba(231,76,60,.45);grid-column:1/-1;flex-direction:row;min-height:52px;gap:10px}
+.adm-tile.danger .adm-ic{font-size:20px}
+.adm-tile.danger .adm-lb{color:var(--red)}
 .mas-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:10px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text);cursor:pointer;position:relative}
 .mas-item span{font-size:20px}
 .mas-item:active,.mas-item.active{background:rgba(245,197,66,.12);color:var(--fire)}
@@ -626,27 +638,6 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <div onclick="cambiarRsvp()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">🔄 Cambiar confirmación</div>
     <div id="tema-menu-item" onclick="ciclarTema()" style="padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--rim);font-size:14px">🎨 Fondo: Petróleo</div>
     <div onclick="logout()" style="padding:12px 16px;cursor:pointer;font-size:14px;color:var(--red)">🚪 Salir</div>
-  </div>
-
-  <!-- Admin bar (oculta por defecto, toggle con ⚙️) -->
-  <div class="admin-bar" id="admin-bar" style="display:none">
-    <span>⚙️ Admin</span>
-    <button class="abtn" onclick="openModal('modal-event')">✏️ Editar asado</button>
-    <button class="abtn" onclick="openModal('modal-participants')">👥 Participantes</button>
-    <button class="abtn" onclick="openModal('modal-history')">📚 Historial</button>
-    <button class="abtn" onclick="openModal('modal-categories')">🏷️ Categorías</button>
-    <button class="abtn" onclick="openModal('modal-fechas-especiales')" style="border-color:rgba(255,105,180,.4);color:#ff69b4">👨‍👩‍👧 Fechas especiales</button>
-    <button class="abtn" onclick="openModal('modal-sorteo')" style="border-color:rgba(255,191,0,.5);color:var(--gold)">🎁 Sorteo</button>
-    <button class="abtn" onclick="importarRespuestasCalendario()">📥 Traer respuestas del calendario</button>
-    <button class="abtn" onclick="openModal('modal-asistencia')" style="border-color:rgba(46,134,222,.4);color:var(--blue)">👥 Asistencia</button>
-    <button class="abtn" onclick="showTab('ws')">📲 WS</button>
-    <button class="abtn" onclick="openSponsorModal()" style="border-color:rgba(74,144,226,.4);color:#4a90e2">🏆 Sponsor</button>
-    <button class="abtn" onclick="openVotacionesAdmin()" style="border-color:rgba(39,174,96,.4);color:var(--green)">🗳️ Votaciones</button>
-    <button class="abtn" onclick="restablecerTareas()" style="border-color:rgba(46,134,222,.4);color:#2e86de">🔄 Restablecer Tareas</button>
-    <button class="abtn" onclick="cambiarPinAdmin()" style="border-color:rgba(245,197,66,.5);color:var(--gold)">🔑 PIN admin</button>
-    <button class="abtn red" onclick="forceLogoutAll()">🔐 CERRAR SESIONES</button>
-    <button class="abtn red" onclick="newAsado()">🔥 Nuevo asado</button>
-    <button class="abtn" onclick="publicarVersion()" style="border-color:rgba(91,184,232,.4);color:var(--club1)">📡 Publicar versión</button>
   </div>
 
   <div class="tabs" id="tabs">
@@ -1047,6 +1038,21 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <div class="modal-title">💰 Cerrar Cuentas <button class="modal-close" onclick="closeModal('modal-cuentas')">✕</button></div>
     <button onclick="limpiarCobros()" style="font-size:11px;background:var(--ash);border:1px solid var(--rim);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--muted);margin-bottom:10px">🗑 LIMPIAR COBROS REGISTRADOS</button>
     <div id="cuentas-resumen"></div>
+  </div>
+</div>
+
+<!-- Panel admin (se abre desde MÁS → ⚙️ Admin) -->
+<div class="modal-bg" id="modal-admin">
+  <div class="modal">
+    <div class="modal-title">⚙️ Panel admin <button class="modal-close" onclick="closeModal('modal-admin')">✕</button></div>
+    <div class="adm-sec">🔥 El asado</div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openModal('modal-event'))"><span class="adm-ic">✏️</span><span class="adm-lb">Editar asado</span></button><button class="adm-tile warn" onclick="admGo(()=>newAsado())"><span class="adm-ic">🍖</span><span class="adm-lb">Nuevo asado</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-history'))"><span class="adm-ic">📚</span><span class="adm-lb">Historial</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-categories'))"><span class="adm-ic">🏷️</span><span class="adm-lb">Categorías</span></button><button class="adm-tile" onclick="admGo(()=>restablecerTareas())"><span class="adm-ic">🔄</span><span class="adm-lb">Restablecer tareas</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-fechas-especiales'))"><span class="adm-ic">👨‍👩‍👧</span><span class="adm-lb">Fechas especiales</span></button></div>
+    <div class="adm-sec">👥 La gente</div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openModal('modal-participants'))"><span class="adm-ic">👥</span><span class="adm-lb">Participantes</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-asistencia'))"><span class="adm-ic">✅</span><span class="adm-lb">Asistencia</span></button><button class="adm-tile" onclick="admGo(()=>showTab('ws'))"><span class="adm-ic">📲</span><span class="adm-lb">WhatsApp</span></button></div>
+    <div class="adm-sec">🎉 Extras</div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openVotacionesAdmin())"><span class="adm-ic">🗳️</span><span class="adm-lb">Votaciones</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-sorteo'))"><span class="adm-ic">🎁</span><span class="adm-lb">Sorteo</span></button><button class="adm-tile" onclick="admGo(()=>openSponsorModal())"><span class="adm-ic">🏆</span><span class="adm-lb">Sponsors</span></button></div>
+    <div class="adm-sec">🛠️ Sistema</div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>importarRespuestasCalendario())"><span class="adm-ic">📥</span><span class="adm-lb">Respuestas calendario</span></button><button class="adm-tile" onclick="admGo(()=>publicarVersion())"><span class="adm-ic">📡</span><span class="adm-lb">Publicar versión</span></button><button class="adm-tile" onclick="admGo(()=>cambiarPinAdmin())"><span class="adm-ic">🔑</span><span class="adm-lb">PIN admin</span></button><button class="adm-tile danger" onclick="admGo(()=>forceLogoutAll())"><span class="adm-ic">🔐</span><span class="adm-lb">Cerrar sesiones</span></button></div>
   </div>
 </div>
 
@@ -1938,17 +1944,9 @@ function cerrarSesionLocal() {
 }
 
 // ══ ADMIN TOGGLE ══════════════════════════════════
-let adminBarOpen = false;
-function toggleAdminBar() {
-  adminBarOpen = !adminBarOpen;
-  const bar = document.getElementById('admin-bar');
-  const btn = document.getElementById('admin-toggle');
-  const tabs = document.getElementById('tabs');
-  bar.style.display  = adminBarOpen ? 'flex' : 'none';
-  if (btn) btn.classList.toggle('active', adminBarOpen);
-  tabs.classList.toggle('with-admin', adminBarOpen);
-  if (adminBarOpen) window.scrollTo({top:0,behavior:'smooth'});
-}
+function toggleAdminBar() { openModal('modal-admin'); }
+// Cierra el panel y recién ahí dispara la acción (para que no queden dos modales encimados)
+function admGo(fn) { closeModal('modal-admin'); setTimeout(fn, 60); }
 
 // ══ MODALES ════════════════════════════════════════
 // Filtro activo de la lista de asistencia ('todos' | 'si' | 'no' | 'pendiente').
