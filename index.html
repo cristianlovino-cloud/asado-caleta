@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.68';
+  const APP_VERSION = '2.69';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -7946,7 +7946,15 @@ async function verAsadoHistorial(id) {
     if (ev.archived) _histCache[id] = d;   // los archivados no cambian: no los volvemos a pedir
   }
   const fam = ev.tipo === 'familiar';
-  const van = d.rsvp.filter(r => r.rsvp === 'si').sort((a, b) => (a.participant_name || '').localeCompare(b.participant_name || '', 'es'));
+  // Mismo criterio que la pantalla principal: solo nombres que existen en Participantes,
+  // sin repetidos (descarta RSVP viejos de nombres renombrados/fusionados, ej. "NEDTOR STANGA")
+  const _nombres = new Set((S.participants || []).map(p => (p.name || '').trim().toLowerCase()));
+  const _vistos = new Set();
+  const van = d.rsvp.filter(r => {
+    const k = (r.participant_name || '').trim().toLowerCase();
+    if (r.rsvp !== 'si' || !_nombres.has(k) || _vistos.has(k)) return false;
+    _vistos.add(k); return true;
+  }).sort((a, b) => (a.participant_name || '').localeCompare(b.participant_name || '', 'es'));
   const parejas = van.filter(r => r.con_pareja).length;
   const total = d.gastos.reduce((a, g) => a + (parseFloat(g.amount) || 0), 0);
   const pp = van.length ? total / van.length : 0;
