@@ -8305,12 +8305,19 @@ async function compartirWrapped() {
   location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
 }
 
-// Tarjeta en Inicio: del 10/12 al 31/01
+// Tarjeta en Inicio: desde el 10/12 hasta el día después del 1er asado del año nuevo (tope 28/02)
 function renderOvWrapped() {
   if (isInvitado() || isPendiente()) return '';
   const h = ahoraAR(), m = h.getMonth() + 1, d = h.getDate();
-  if (!((m === 12 && d >= 10) || m === 1)) return '';
+  if (!((m === 12 && d >= 10) || m <= 2)) return '';
   const anio = wrappedAnio();
+  // Se apaga sola al día siguiente del 1er asado del año nuevo (tope: fin de febrero)
+  const hoyTs = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime();
+  const yaHuboPrimero = (S.allEvents || []).some(e => {
+    const y = Number((e.event_date || '').split('/')[2]);
+    return y === anio + 1 && parseFechaDDMMYYYY(e.event_date) < hoyTs;
+  });
+  if (yaHuboPrimero) return '';
   return `<div onclick="abrirWrapped()" style="cursor:pointer;border-radius:16px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff8a00,#c0392b 55%,#5b2c83);color:#fff;box-shadow:0 6px 24px rgba(192,57,43,.35)">
     <div style="font-size:40px">🎬</div>
     <div style="flex:1"><div style="font-size:11px;letter-spacing:1.5px;font-weight:700;opacity:.85">YA ESTÁ DISPONIBLE</div>
