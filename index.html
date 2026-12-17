@@ -5736,15 +5736,16 @@ function renderOverview() {
     tareas:     renderOvTareas(pendientes),
     votos:      renderOvVotosStats(),
     calendario: renderOvCalendario(meses),
-    navidad:    renderOvNavidad()
+    navidad:    renderOvNavidad(),
+    wrapped:    renderOvWrapped()
   };
   const ORDEN = diff === 0
-    ? ['modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['modoDia','roles','hero','encuesta','navidad','wrapped','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['banner','hero','roles','encuesta','navidad','wrapped','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['banner','encuesta','asistencia','roles','hero','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['encuesta','hero','roles','navidad','wrapped','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['banner','encuesta','asistencia','roles','hero','navidad','wrapped','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -7948,10 +7949,11 @@ async function verAsadoHistorial(id) {
   const fam = ev.tipo === 'familiar';
   // Mismo criterio que la pantalla principal: solo nombres que existen en Participantes,
   // sin repetidos (descarta RSVP viejos de nombres renombrados/fusionados, ej. "NEDTOR STANGA")
-  const _nombres = new Set((S.participants || []).map(p => (p.name || '').trim().toLowerCase()));
+  const _norm = n => (n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();  // "Hernán" = "Hernan"
+  const _nombres = new Set((S.participants || []).map(p => _norm(p.name)));
   const _vistos = new Set();
   const van = d.rsvp.filter(r => {
-    const k = (r.participant_name || '').trim().toLowerCase();
+    const k = _norm(r.participant_name);
     if (r.rsvp !== 'si' || !_nombres.has(k) || _vistos.has(k)) return false;
     _vistos.add(k); return true;
   }).sort((a, b) => (a.participant_name || '').localeCompare(b.participant_name || '', 'es'));
@@ -8034,6 +8036,286 @@ function abrirVotosModal() {
 async function abrirStatsModal() {
   openModal('modal-stats');
   await renderStats('modal-stats-content');
+  const el = document.getElementById('modal-stats-content');
+  if (!el || isInvitado()) return;
+  const anio = wrappedAnio();
+  let extra = `<div onclick="abrirWrapped()" style="cursor:pointer;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#ff8a00,#c0392b 55%,#5b2c83);color:#fff"><div style="font-size:28px">🎬</div><div style="flex:1;font-size:15px;font-weight:900">VER MI ${anio}</div><div>▶</div></div>`;
+  if (isAdmin()) {
+    const nombres = S.participants.filter(p => p.active && p.role !== 'invitado' && p.role !== 'pendiente').map(p => p.name).sort((a,b)=>a.localeCompare(b,'es'));
+    extra += `<div style="font-size:10px;letter-spacing:1px;color:var(--muted);font-weight:700;margin:-4px 0 6px">👀 ADMIN: VER EL ${anio} DE…</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">${nombres.map(n => `<button type="button" onclick="abrirWrapped(this.dataset.n)" data-n="${_wEsc(n)}" style="padding:6px 10px;border-radius:14px;font-size:11px;font-weight:700;border:1px solid var(--rim);background:var(--ash);color:var(--text);text-transform:uppercase;cursor:pointer">${_wEsc(n.split(' ')[0])}</button>`).join('')}</div>`;
+  }
+  el.insertAdjacentHTML('afterbegin', extra);
+}
+
+// ══ WRAPPED ANUAL — "TU 2026 EN LA CALETA" (tipo historia de WhatsApp) ══════
+// Es para reírse, no una auditoría: cuenta asados pasados del año, RSVP final de cada uno,
+// y lo que cada mandi cargó como gasto (payer). Tap derecha = siguiente, izquierda = atrás,
+// mantener apretado = pausa.
+function wrappedAnio() { const h = ahoraAR(); return h.getMonth() === 0 ? h.getFullYear() - 1 : h.getFullYear(); }
+
+function rolASaludo(rol) {
+  const limpio = String(rol || '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, '').trim().toUpperCase();
+  const suplente = /SUPLENTE/.test(limpio);
+  const base = limpio.replace(/\s*(TITULAR|SUPLENTE)\s*/g, '').trim();
+  const MAPA = {
+    'ASADOR': ['🔥', '¡HOLA ASADOR!', 'El dueño de la parrilla. El que decide cuándo se da vuelta.'],
+    'FOGONERO': ['🪵', '¡HOLA FOGONERO!', 'Sin vos no hay brasa. Sin brasa no hay nada.'],
+    'CORTADOR': ['🔪', '¡HOLA CORTADOR!', 'El cuchillo más rápido de La Caleta.'],
+    'PANERO': ['🥖', '¡HOLA PANERO!', 'Sin pan, el chori es una salchicha triste.'],
+    'BEBIDAS': ['🧊', '¡HOLA BARMAN!', 'Hielo, birra y fernet. Ministro de hidratación.'],
+    'ENSALADAS': ['🥗', '¡HOLA ENSALADERO!', 'Alguien tenía que poner algo verde. Gracias por tu servicio.'],
+    'DJ': ['🎵', '¡HOLA DJ!', 'El responsable de que suene cumbia a las 2 AM.'],
+    'FOTÓGRAFO': ['📸', '¡HOLA FOTÓGRAFO!', 'Si no hay foto, no pasó.'],
+    'FOTOGRAFO': ['📸', '¡HOLA FOTÓGRAFO!', 'Si no hay foto, no pasó.'],
+    'LIMPIEZA': ['🧹', '¡HOLA ESCOBA DE ORO!', 'El héroe silencioso del día después.'],
+  };
+  const m = MAPA[base];
+  if (m) return { emoji: m[0], titulo: m[1], sub: suplente ? 'Suplente, pero de los que entran siempre.' : m[2] };
+  if (base) return { emoji: '🎖️', titulo: '¡HOLA ' + base + '!', sub: 'Rol oficial de La Caleta. No se discute.' };
+  return { emoji: '🍖', titulo: '¡HOLA MANDI!', sub: 'Sin rol asignado, pero con hambre garantizada.' };
+}
+
+async function calcularWrapped(nombre) {
+  const anio = wrappedAnio();
+  const hoy = ahoraAR(); hoy.setHours(23, 59, 59, 0);
+  const evs = (S.allEvents || []).filter(e => {
+    const [, , y] = (e.event_date || '').split('/').map(Number);
+    return y === anio && parseFechaDDMMYYYY(e.event_date) <= hoy.getTime();
+  }).sort((a, b) => parseFechaDDMMYYYY(a.event_date) - parseFechaDDMMYYYY(b.event_date));
+  const ids = evs.map(e => e.id);
+  const yo = normNombre(nombre);
+  if (!ids.length) return { anio, nombre, evs, vino: [], falto: [], gastos: [], total: 0, rank: 0, nPagadores: 0, rachaMax: 0 };
+
+  const [exR, rsR] = await Promise.all([
+    sb.from('expenses').select('*').in('event_id', ids),
+    sb.from('rsvp').select('*').in('event_id', ids),
+  ]);
+  // RSVP más reciente de cada uno por asado (mismo criterio que STATS)
+  const ultimo = {};
+  (rsR.data || []).forEach(r => {
+    if (normNombre(r.participant_name) !== yo) return;
+    const prev = ultimo[r.event_id];
+    if (!prev || parseUTC(r.rsvp_at).getTime() >= parseUTC(prev.rsvp_at).getTime()) ultimo[r.event_id] = r;
+  });
+  const vino = evs.filter(e => ultimo[e.id]?.rsvp === 'si');
+  const falto = evs.filter(e => ultimo[e.id]?.rsvp !== 'si');
+
+  // Racha más larga de asados seguidos
+  let racha = 0, rachaMax = 0;
+  evs.forEach(e => { if (ultimo[e.id]?.rsvp === 'si') { racha++; rachaMax = Math.max(rachaMax, racha); } else racha = 0; });
+
+  const todos = exR.data || [];
+  const gastos = todos.filter(x => normNombre(x.payer) === yo).map(x => ({ ...x, ev: evs.find(e => e.id === x.event_id) }));
+  const total = gastos.reduce((a, x) => a + (parseFloat(x.amount) || 0), 0);
+  const porPer = {};
+  todos.forEach(x => { const k = normNombre(x.payer); if (k) porPer[k] = (porPer[k] || 0) + (parseFloat(x.amount) || 0); });
+  const orden = Object.entries(porPer).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const rank = total > 0 ? orden.indexOf(yo) + 1 : 0;
+  return { anio, nombre, evs, vino, falto, gastos, total, rank, nPagadores: orden.length, rachaMax };
+}
+
+function _wEsc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _wDia(ev) { return (ev?.event_date || '').split('/').slice(0, 2).join('/'); }
+
+function slidesWrapped(w, rol) {
+  const N = w.evs.length, V = w.vino.length, F = w.falto.length;
+  const pct = N ? Math.round(V / N * 100) : 0;
+  const nom = _wEsc((w.nombre || '').split(' ')[0].toUpperCase());
+  const big = (t, c) => `<div style="font-size:84px;font-weight:900;line-height:1;color:${c || '#fff'};text-shadow:0 4px 30px rgba(0,0,0,.35)">${t}</div>`;
+  const s = [];
+
+  // 1 — Saludo por rol
+  s.push({ bg: 'linear-gradient(160deg,#ff8a00,#c0392b 60%,#3a0d0d)', html: `
+    <div style="font-size:90px;margin-bottom:14px" class="w-pop">${rol.emoji}</div>
+    <div style="font-size:38px;font-weight:900;line-height:1.05">${_wEsc(rol.titulo)}</div>
+    <div style="font-size:16px;opacity:.85;margin-top:12px">${_wEsc(rol.sub)}</div>
+    <div style="margin-top:40px;font-size:13px;letter-spacing:2px;opacity:.75">${nom}, ESTE FUE TU</div>
+    <div style="font-size:30px;font-weight:900;letter-spacing:1px">${w.anio} EN LA CALETA 🔥</div>` });
+
+  // 2 — Asistencia
+  const fraseV = !N ? 'Todavía no hubo asados este año.'
+    : pct === 100 ? 'Perfecto. No te perdiste ni uno. Socio vitalicio.'
+    : pct >= 80 ? 'Presente casi siempre. Te queremos así.'
+    : pct >= 50 ? 'Ni muy muy, ni tan tan. Asistencia de buen vecino.'
+    : pct > 0 ? 'Visitante ilustre. Cuando venís, es un evento.'
+    : 'Cero. ¿Sos de La Caleta o de otro grupo? 🤨';
+  s.push({ bg: 'linear-gradient(160deg,#1e8f4e,#0b4d2a 60%,#04160c)', html: `
+    <div style="font-size:14px;letter-spacing:2px;opacity:.8;margin-bottom:10px">VINISTE A</div>
+    ${big(V)}
+    <div style="font-size:20px;font-weight:800;margin-top:6px">DE ${N} ASADOS</div>
+    <div style="margin:22px auto 0;width:78%;height:14px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden"><div class="w-bar" style="height:100%;width:${pct}%;background:#ffd400;border-radius:8px"></div></div>
+    <div style="font-size:15px;font-weight:800;margin-top:8px;color:#ffd400">${pct}% DE ASISTENCIA</div>
+    ${w.rachaMax >= 2 ? `<div style="font-size:14px;margin-top:14px;opacity:.9">🔥 Racha máxima: ${w.rachaMax} seguidos</div>` : ''}
+    <div style="font-size:16px;margin-top:22px;opacity:.95">${fraseV}</div>` });
+
+  // 3 — Faltazos
+  const fraseF = F === 0 ? 'Ni un faltazo. Medalla de hierro 🥇'
+    : F === 1 ? 'Uno solo. Te lo perdonamos… esta vez.'
+    : F <= 3 ? 'Algunos faltazos. Algo andabas haciendo.'
+    : '¿Te secuestraron? ¿Estás bien? Parpadeá dos veces.';
+  s.push({ bg: 'linear-gradient(160deg,#5b2c83,#2c1145 60%,#0e0517)', html: `
+    <div style="font-size:14px;letter-spacing:2px;opacity:.8;margin-bottom:10px">FALTASTE A</div>
+    ${big(F, F ? '#ff6b6b' : '#7dffa1')}
+    <div style="font-size:20px;font-weight:800;margin-top:6px">${F === 1 ? 'ASADO' : 'ASADOS'}</div>
+    ${F ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:18px">${w.falto.slice(0, 10).map(e => `<span style="padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.12);font-size:12px;font-weight:700">❌ ${_wDia(e)}</span>`).join('')}</div>` : ''}
+    <div style="font-size:16px;margin-top:22px;opacity:.95">${fraseF}</div>` });
+
+  // 4 — Plata
+  const fraseG = !w.total ? 'Cero pesos cargados. Maestro del “después te paso”. 😅'
+    : w.rank === 1 ? 'El que más puso de todos. Monumento en la parrilla. 🏆'
+    : w.rank <= 3 ? 'Podio de los que ponen. Respeto.'
+    : 'Aportaste. La patria asadora te lo agradece.';
+  s.push({ bg: 'linear-gradient(160deg,#d4a017,#8a5a00 60%,#241500)', html: `
+    <div style="font-size:14px;letter-spacing:2px;opacity:.85;margin-bottom:10px">PUSISTE EN COMPRAS</div>
+    <div style="font-size:54px;font-weight:900;line-height:1.05;text-shadow:0 4px 30px rgba(0,0,0,.35)">${fmt(w.total)}</div>
+    <div style="font-size:15px;font-weight:700;margin-top:10px;opacity:.9">${w.gastos.length} ${w.gastos.length === 1 ? 'TICKET' : 'TICKETS'} CARGADOS</div>
+    ${w.rank ? `<div style="display:inline-block;margin-top:18px;padding:8px 16px;border-radius:20px;background:rgba(0,0,0,.3);font-size:16px;font-weight:900">${['🥇', '🥈', '🥉'][w.rank - 1] || '#' + w.rank} PUESTO ${w.rank} DE ${w.nPagadores}</div>` : ''}
+    <div style="font-size:16px;margin-top:22px">${fraseG}</div>` });
+
+  // 5 — Qué compró
+  if (w.gastos.length) {
+    const top = w.gastos.slice().sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount));
+    const caro = top[0];
+    s.push({ bg: 'linear-gradient(160deg,#0f6e8c,#083a4d 60%,#02121a)', html: `
+      <div style="font-size:14px;letter-spacing:2px;opacity:.85;margin-bottom:14px">🛒 LO QUE TRAJISTE</div>
+      <div style="text-align:left;max-width:330px;margin:0 auto">
+        ${top.slice(0, 6).map((g, i) => `<div class="w-row" style="animation-delay:${.15 * i}s;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:12px;background:rgba(255,255,255,.1)">
+          <div style="font-size:14px;font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_wEsc(g.description || 'Sin detalle')}<div style="font-size:10px;opacity:.65">${_wDia(g.ev)}</div></div>
+          <div style="font-size:14px;font-weight:900;color:#ffd400;white-space:nowrap">${fmt(g.amount)}</div></div>`).join('')}
+        ${top.length > 6 ? `<div style="text-align:center;font-size:12px;opacity:.7">+${top.length - 6} más…</div>` : ''}
+      </div>
+      <div style="font-size:15px;margin-top:16px">💸 Tu compra más cara: <b>${_wEsc((caro.description || '').toUpperCase())}</b></div>` });
+  } else {
+    s.push({ bg: 'linear-gradient(160deg,#0f6e8c,#083a4d 60%,#02121a)', html: `
+      <div style="font-size:80px">🫙</div>
+      <div style="font-size:26px;font-weight:900;margin-top:12px">NO COMPRASTE NADA</div>
+      <div style="font-size:16px;margin-top:14px;opacity:.9">Experto en caer con las manos vacías y el plato listo. 🍽️</div>` });
+  }
+
+  // 6 — Cierre
+  s.push({ bg: 'linear-gradient(160deg,#c0392b,#5a0f0f 55%,#120303)', final: true, html: `
+    <div style="font-size:60px">${rol.emoji}</div>
+    <div style="font-size:15px;letter-spacing:2px;opacity:.8;margin-top:8px">${nom} · ${w.anio}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px auto 0;max-width:320px">
+      <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.1)"><div style="font-size:30px;font-weight:900">${V}</div><div style="font-size:10px;letter-spacing:1px;opacity:.8">ASADOS</div></div>
+      <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.1)"><div style="font-size:30px;font-weight:900">${F}</div><div style="font-size:10px;letter-spacing:1px;opacity:.8">FALTAZOS</div></div>
+      <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.1)"><div style="font-size:20px;font-weight:900">${fmt(w.total)}</div><div style="font-size:10px;letter-spacing:1px;opacity:.8">PUSISTE</div></div>
+      <div style="padding:12px;border-radius:14px;background:rgba(255,255,255,.1)"><div style="font-size:30px;font-weight:900">${pct}%</div><div style="font-size:10px;letter-spacing:1px;opacity:.8">PRESENTE</div></div>
+    </div>
+    <div style="font-size:22px;font-weight:900;margin-top:22px">¡NOS VEMOS EN ${w.anio + 1}! 🥩🔥</div>
+    <button onclick="event.stopPropagation();compartirWrapped()" style="margin-top:20px;padding:13px 22px;border:none;border-radius:24px;background:#25d366;color:#fff;font-size:14px;font-weight:900;cursor:pointer">📲 COMPARTIR EN EL GRUPO</button>
+    <div style="font-size:11px;opacity:.6;margin-top:10px">o sacale captura y subilo a tu estado 😎</div>` });
+  return s;
+}
+
+let _W = null;
+async function abrirWrapped(nombre) {
+  nombre = nombre || me;
+  if (!nombre) return;
+  if (!document.getElementById('wrapped-css')) {
+    const st = document.createElement('style'); st.id = 'wrapped-css';
+    st.textContent = `
+      #wrapped-ov{position:fixed;inset:0;z-index:10000;color:#fff;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;transition:background .4s}
+      #wrapped-ov .w-bars{display:flex;gap:4px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0}
+      #wrapped-ov .w-b{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+      #wrapped-ov .w-b i{display:block;height:100%;width:0;background:#fff}
+      #wrapped-ov .w-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:1px}
+      #wrapped-ov .w-x{background:none;border:none;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
+      #wrapped-ov .w-body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 24px 60px;animation:w-in .45s ease}
+      @keyframes w-in{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+      @keyframes w-pop{0%{transform:scale(.2) rotate(-20deg)}70%{transform:scale(1.15) rotate(6deg)}100%{transform:scale(1)}}
+      @keyframes w-grow{from{width:0}}
+      @keyframes w-row{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+      #wrapped-ov .w-pop{animation:w-pop .7s ease}
+      #wrapped-ov .w-bar{animation:w-grow 1.2s ease}
+      #wrapped-ov .w-row{animation:w-row .4s ease both}`;
+    document.head.appendChild(st);
+  }
+  document.getElementById('wrapped-ov')?.remove();
+  const ov = document.createElement('div'); ov.id = 'wrapped-ov';
+  ov.style.background = '#120303';
+  ov.innerHTML = '<div class="w-body"><div style="font-size:60px" class="w-pop">🔥</div><div style="margin-top:12px;font-weight:800;letter-spacing:1px">PRENDIENDO EL FUEGO…</div></div>';
+  document.body.appendChild(ov);
+  try {
+    const w = await calcularWrapped(nombre);
+    const p = S.participants.find(x => normNombre(x.name) === normNombre(nombre));
+    const rol = rolASaludo(p?.rol_asado);
+    _W = { w, rol, slides: slidesWrapped(w, rol), i: 0, t0: 0, pausa: false, acum: 0, raf: 0 };
+    ov.innerHTML = `<div class="w-bars">${_W.slides.map(() => '<div class="w-b"><i></i></div>').join('')}</div>
+      <div class="w-top"><span>🔥 LA CALETA · ${w.anio}</span><button class="w-x" onclick="event.stopPropagation();cerrarWrapped()">×</button></div>
+      <div id="w-slot" style="flex:1;display:flex"></div>`;
+    let downAt = 0;
+    const down = () => { downAt = Date.now(); _W.pausa = true; };
+    const up = e => {
+      if (!_W) return;
+      _W.pausa = false; _W.t0 = performance.now() - _W.acum;
+      if (Date.now() - downAt > 350) return; // fue "mantener", no tap
+      if (e.target.closest('button')) return;
+      const x = (e.changedTouches?.[0] || e).clientX;
+      x < window.innerWidth * 0.33 ? irSlideWrapped(_W.i - 1) : irSlideWrapped(_W.i + 1);
+    };
+    ov.addEventListener('pointerdown', down);
+    ov.addEventListener('pointerup', up);
+    irSlideWrapped(0);
+  } catch (err) {
+    ov.innerHTML = '<div class="w-body"><div style="font-size:50px">🌧️</div><div style="margin-top:10px;font-weight:800">SE APAGÓ EL FUEGO</div><div style="opacity:.7;margin-top:6px;font-size:13px">No se pudieron cargar los datos</div><button class="w-x" style="margin-top:20px;font-size:14px;border:1px solid #fff;border-radius:16px;padding:8px 16px" onclick="cerrarWrapped()">CERRAR</button></div>';
+  }
+}
+
+function irSlideWrapped(i) {
+  if (!_W) return;
+  if (i < 0) i = 0;
+  if (i >= _W.slides.length) { cerrarWrapped(); return; }
+  _W.i = i; _W.acum = 0; _W.t0 = performance.now();
+  const sl = _W.slides[i];
+  const ov = document.getElementById('wrapped-ov'); if (!ov) return;
+  ov.style.background = sl.bg;
+  document.getElementById('w-slot').innerHTML = `<div class="w-body" style="width:100%">${sl.html}</div>`;
+  ov.querySelectorAll('.w-b i').forEach((b, k) => b.style.width = k < i ? '100%' : '0');
+  if (sl.final && typeof confetiSorteo === 'function') confetiSorteo();
+  cancelAnimationFrame(_W.raf);
+  const DUR = sl.final ? 0 : 6000; // el cierre queda quieto para compartir
+  const tick = now => {
+    if (!_W || _W.i !== i) return;
+    if (!_W.pausa) _W.acum = now - _W.t0;
+    const bar = ov.querySelectorAll('.w-b i')[i];
+    if (!DUR) { if (bar) bar.style.width = '100%'; return; }
+    if (bar) bar.style.width = Math.min(100, _W.acum / DUR * 100) + '%';
+    if (_W.acum >= DUR) { irSlideWrapped(i + 1); return; }
+    _W.raf = requestAnimationFrame(tick);
+  };
+  _W.raf = requestAnimationFrame(tick);
+}
+
+function cerrarWrapped() {
+  if (_W) cancelAnimationFrame(_W.raf);
+  _W = null;
+  document.getElementById('wrapped-ov')?.remove();
+}
+
+async function compartirWrapped() {
+  if (!_W) return;
+  const { w, rol } = _W;
+  const N = w.evs.length, V = w.vino.length;
+  const txt = `${rol.emoji} ${rol.titulo}\nMi ${w.anio} en La Caleta:\n🥩 Vine a ${V} de ${N} asados (${N ? Math.round(V / N * 100) : 0}%)\n❌ Faltazos: ${w.falto.length}\n💸 Puse ${fmt(w.total)}${w.rank ? ` (puesto ${w.rank})` : ''}\n¡Nos vemos en ${w.anio + 1}! 🔥`;
+  try {
+    if (navigator.share) { await navigator.share({ text: txt }); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+}
+
+// Tarjeta en Inicio: del 10/12 al 31/01
+function renderOvWrapped() {
+  if (isInvitado() || isPendiente()) return '';
+  const h = ahoraAR(), m = h.getMonth() + 1, d = h.getDate();
+  if (!((m === 12 && d >= 10) || m === 1)) return '';
+  const anio = wrappedAnio();
+  return `<div onclick="abrirWrapped()" style="cursor:pointer;border-radius:16px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff8a00,#c0392b 55%,#5b2c83);color:#fff;box-shadow:0 6px 24px rgba(192,57,43,.35)">
+    <div style="font-size:40px">🎬</div>
+    <div style="flex:1"><div style="font-size:11px;letter-spacing:1.5px;font-weight:700;opacity:.85">YA ESTÁ DISPONIBLE</div>
+    <div style="font-size:19px;font-weight:900;line-height:1.1">TU ${anio} EN LA CALETA</div>
+    <div style="font-size:12px;opacity:.9;margin-top:3px">Asados, faltazos, plata y compras 👀</div></div>
+    <div style="font-size:26px">▶</div></div>`;
 }
 
 // ══ PAGOS — Supabase ══════════════════════════════════════════════════════
