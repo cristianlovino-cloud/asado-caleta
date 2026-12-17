@@ -2203,10 +2203,11 @@ function renderOvRoles() {
   // Solo el rol propio: tarjeta compacta (la lista completa queda en Participantes para el admin)
   const yo = S.participants.find(p => p.active && p.rol_asado && (p.name||'').toLowerCase() === (me||'').toLowerCase());
   if (!yo) return '';
+  const sal = rolASaludo(yo.rol_asado);
   return `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(245,197,24,.18),rgba(245,197,24,.05));border:2px solid rgba(245,197,24,.45);margin-bottom:10px">
-      <div style="font-size:28px">🎖️</div>
-      <div><div style="font-size:10px;letter-spacing:1px;color:var(--muted);font-weight:700;text-transform:uppercase">Tu rol en este asado</div>
-      <div style="font-size:17px;font-weight:800;color:var(--fire);text-transform:uppercase;margin-top:2px">${rolHtml(yo.rol_asado)}</div></div>
+      <div style="font-size:32px">${sal.emoji}</div>
+      <div><div style="font-size:20px;font-weight:900;color:var(--fire);text-transform:uppercase;line-height:1.1">${rolHtml(sal.titulo)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px">${rolHtml(sal.sub)}</div></div>
     </div>`;
 }
 
@@ -5740,12 +5741,12 @@ function renderOverview() {
     wrapped:    renderOvWrapped()
   };
   const ORDEN = diff === 0
-    ? ['modoDia','roles','hero','encuesta','navidad','wrapped','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['wrapped','modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['banner','hero','roles','encuesta','navidad','wrapped','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['wrapped','banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['encuesta','hero','roles','navidad','wrapped','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['banner','encuesta','asistencia','roles','hero','navidad','wrapped','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['wrapped','encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['wrapped','banner','encuesta','roles','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
