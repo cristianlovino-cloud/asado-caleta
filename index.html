@@ -1119,9 +1119,17 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <div class="adm-sec">👥 La gente</div>
     <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openModal('modal-participants'))"><span class="adm-ic">👥</span><span class="adm-lb">Participantes</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-asistencia'))"><span class="adm-ic">✅</span><span class="adm-lb">Asistencia</span></button><button class="adm-tile" onclick="admGo(()=>showTab('ws'))"><span class="adm-ic">📲</span><span class="adm-lb">WhatsApp</span></button></div>
     <div class="adm-sec">🎉 Extras</div>
-    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openVotacionesAdmin())"><span class="adm-ic">🗳️</span><span class="adm-lb">Votaciones</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-sorteo'))"><span class="adm-ic">🎁</span><span class="adm-lb">Sorteo</span></button><button class="adm-tile" onclick="admGo(()=>openSponsorModal())"><span class="adm-ic">🏆</span><span class="adm-lb">Sponsors</span></button></div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>abrirJunta())"><span class="adm-ic">🏛️</span><span class="adm-lb">Junta Directiva</span></button><button class="adm-tile" onclick="admGo(()=>openVotacionesAdmin())"><span class="adm-ic">🗳️</span><span class="adm-lb">Votaciones</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-sorteo'))"><span class="adm-ic">🎁</span><span class="adm-lb">Sorteo</span></button><button class="adm-tile" onclick="admGo(()=>openSponsorModal())"><span class="adm-ic">🏆</span><span class="adm-lb">Sponsors</span></button></div>
     <div class="adm-sec">🛠️ Sistema</div>
     <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>importarRespuestasCalendario())"><span class="adm-ic">📥</span><span class="adm-lb">Respuestas calendario</span></button><button class="adm-tile" onclick="admGo(()=>publicarVersion())"><span class="adm-ic">📡</span><span class="adm-lb">Publicar versión</span></button><button class="adm-tile" onclick="admGo(()=>cambiarPinAdmin())"><span class="adm-ic">🔑</span><span class="adm-lb">PIN admin</span></button><button class="adm-tile danger" onclick="admGo(()=>forceLogoutAll())"><span class="adm-ic">🔐</span><span class="adm-lb">Cerrar sesiones</span></button></div>
+  </div>
+</div>
+
+<!-- Junta Directiva -->
+<div class="modal-bg" id="modal-junta">
+  <div class="modal">
+    <div class="modal-title">🏛️ Junta Directiva <button class="modal-close" onclick="closeModal('modal-junta')">✕</button></div>
+    <div id="junta-content"></div>
   </div>
 </div>
 
@@ -1475,6 +1483,7 @@ async function fetchAll() {
   S.event = evts.find(e=>!e.archived) || evts[0];
   const eid = S.event.id;
 
+  const _juntaP = cargarJunta();
   const [pa,ex,tk,mn,cr,sp,rv,vt,vo,ca,cfg,vac,vaco,vacv,pr,sd,so,encV,encR] = await Promise.all([
     sb.from('participants').select('*').order('created_at'),
     sb.from('expenses').select('*').eq('event_id',eid).order('created_at'),
@@ -1497,6 +1506,7 @@ async function fetchAll() {
     sb.from('encuesta_respuestas').select('*').eq('event_id',eid),
   ]);
   // Encuesta: si faltan las tablas en Supabase, la tarjeta simplemente no aparece
+  await _juntaP;
   S.encuestaOk    = !encV?.error && !encR?.error && !!encV?.data;
   S.encVotantes   = encV?.data || [];
   S.encRespuestas = encR?.data || [];
@@ -1632,6 +1642,10 @@ function subscribe() {
     .on('postgres_changes',{event:'*',schema:'public',table:'tasks'},        ()=>{ if(!S.tasks.some(t=>t._saving)) fetchAllDebounced(); })
     .on('postgres_changes',{event:'*',schema:'public',table:'menu_items'},   ()=>fetchAllDebounced())
     .on('postgres_changes',{event:'*',schema:'public',table:'sorteos'},      ()=>fetchAllDebounced())
+    .on('postgres_changes',{event:'*',schema:'public',table:'reuniones'}, ()=>juntaRefreshRT())
+    .on('postgres_changes',{event:'*',schema:'public',table:'reunion_temas'}, ()=>juntaRefreshRT())
+    .on('postgres_changes',{event:'*',schema:'public',table:'reunion_presentes'}, ()=>juntaRefreshRT())
+    .on('postgres_changes',{event:'*',schema:'public',table:'reunion_votos'}, ()=>juntaRefreshRT())
     .on('postgres_changes',{event:'*',schema:'public',table:'app_config',filter:'key=eq.appVersion'}, payload => {
       // Aviso instantáneo a todos los que ya están adentro, sin esperar otro fetchAll
       const v = payload.new?.value;
@@ -5738,15 +5752,16 @@ function renderOverview() {
     votos:      renderOvVotosStats(),
     calendario: renderOvCalendario(meses),
     navidad:    renderOvNavidad(),
-    wrapped:    renderOvWrapped()
+    wrapped:    renderOvWrapped(),
+    junta:      renderOvJunta()
   };
   const ORDEN = diff === 0
-    ? ['wrapped','modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['wrapped','junta','modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['wrapped','banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['wrapped','junta','banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['wrapped','encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['wrapped','banner','encuesta','roles','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['wrapped','junta','encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['wrapped','junta','banner','encuesta','roles','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -8324,6 +8339,402 @@ function renderOvWrapped() {
     <div style="font-size:19px;font-weight:900;line-height:1.1">TU ${anio} EN LA CALETA</div>
     <div style="font-size:12px;opacity:.9;margin-top:3px">Asados, faltazos, plata y compras 👀</div></div>
     <div style="font-size:26px">▶</div></div>`;
+}
+
+// ══ JUNTA DIRECTIVA — "LA CALETA HOLDINGS, INC." ═══════════════════════════
+// Reunión con quórum, presentes, orden del día y mociones votadas desde cada celu.
+// Tablas: reuniones, reunion_temas, reunion_presentes, reunion_votos (si faltan, no rompe nada).
+const J_RES = {
+  aprobada:  { t: '✅ MOTION CARRIED', s: 'APROBADA', c: '#2ecc71' },
+  rechazada: { t: '❌ MOTION DENIED', s: 'RECHAZADA', c: '#e74c3c' },
+  empate:    { t: '⚖️ EMPATE', s: 'SIN DECISIÓN', c: '#f1c40f' },
+  nula:      { t: '🚫 SIN QUÓRUM', s: 'MOCIÓN NULA', c: '#95a5a6' },
+  tratado:   { t: '📝 TRATADO', s: 'SIN VOTACIÓN', c: '#5dade2' },
+  no_tratado:{ t: '⏭️ NO TRATADO', s: 'PASA A PRÓXIMA', c: '#95a5a6' },
+};
+let _jVista = null;       // null = reunión actual · {acta: id} = acta de una vieja
+let _jTemasNuevos = [];   // temas cargados en el form de convocatoria
+const jEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jMiembros = () => S.participants.filter(p => p.active && p.role !== 'invitado' && p.role !== 'pendiente').map(p => p.name).sort((a, b) => a.localeCompare(b, 'es'));
+const jYo = n => normNombre(n) === normNombre(me);
+
+async function cargarJunta() {
+  try {
+    const { data: rs, error } = await sb.from('reuniones').select('*').neq('estado', 'cerrada').order('id', { ascending: false }).limit(1);
+    if (error) { S.juntaOk = false; S.junta = null; return; }
+    S.juntaOk = true;
+    const r = rs?.[0];
+    S.junta = r ? await cargarReunionCompleta(r) : null;
+  } catch (e) { S.junta = null; }
+}
+async function cargarReunionCompleta(r) {
+  const [t, p, v] = await Promise.all([
+    sb.from('reunion_temas').select('*').eq('reunion_id', r.id).order('orden'),
+    sb.from('reunion_presentes').select('*').eq('reunion_id', r.id).order('created_at'),
+    sb.from('reunion_votos').select('*').eq('reunion_id', r.id),
+  ]);
+  return { r, temas: t.data || [], presentes: p.data || [], votos: v.data || [] };
+}
+let _jRtTimer = null;
+function juntaRefreshRT() {
+  clearTimeout(_jRtTimer);
+  _jRtTimer = setTimeout(async () => {
+    await cargarJunta();
+    if (typeof renderOverview === 'function') renderOverview();
+    if (document.getElementById('modal-junta')?.classList.contains('open') && !_jVista) renderJunta();
+  }, 400);
+}
+
+function jConteo(j, temaId) {
+  const vs = j.votos.filter(v => v.tema_id === temaId);
+  return { favor: vs.filter(v => v.voto === 'favor').length, contra: vs.filter(v => v.voto === 'contra').length, abst: vs.filter(v => v.voto === 'abst').length, total: vs.length };
+}
+const jQuorumOk = j => j.presentes.length >= (j.r.quorum || 1);
+const jPresente = (j, n) => j.presentes.some(x => normNombre(x.nombre) === normNombre(n));
+
+// ── Tarjeta en Inicio ─────────────────────────────────────────────
+function renderOvJunta() {
+  const j = S.junta;
+  if (!j || isInvitado() || isPendiente()) return '';
+  const { r, temas, presentes } = j;
+  const enCurso = r.estado === 'en_curso';
+  const q = r.quorum || 1, pct = Math.min(100, Math.round(presentes.length / q * 100));
+  const votando = temas.find(t => t.estado === 'votando');
+  const yaVote = votando && j.votos.some(v => v.tema_id === votando.id && jYo(v.nombre));
+  let cta = '';
+  if (enCurso && !jPresente(j, me)) cta = `<button onclick="event.stopPropagation();juntaPresente()" style="width:100%;margin-top:10px;padding:11px;border:none;border-radius:12px;background:#d4af37;color:#0b1d3a;font-weight:900;font-size:13px;cursor:pointer">✋ DAR EL PRESENTE</button>`;
+  else if (votando && !yaVote) cta = `<div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(212,175,55,.18);border:1px solid #d4af37;font-size:12px;font-weight:800;color:#f5d76e;text-transform:uppercase">🗳️ EN VOTACIÓN: ${jEsc(votando.titulo)} — TOCÁ PARA VOTAR</div>`;
+  return `<div onclick="abrirJunta()" style="cursor:pointer;border-radius:16px;padding:14px 16px;margin-bottom:10px;background:linear-gradient(135deg,#0b1d3a,#1c2f55);border:2px solid #d4af37;color:#fff">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div style="font-size:11px;letter-spacing:1.5px;font-weight:800;color:#d4af37">🏛️ JUNTA DIRECTIVA</div>
+      <div style="font-size:10px;font-weight:900;padding:3px 8px;border-radius:8px;${enCurso ? 'background:#c0392b;color:#fff' : 'background:rgba(212,175,55,.2);color:#f5d76e'}">${enCurso ? '🔴 EN SESIÓN' : '📜 CONVOCADA'}</div>
+    </div>
+    <div style="font-size:17px;font-weight:900;margin-top:6px;text-transform:uppercase;line-height:1.15">${jEsc(r.titulo)}</div>
+    <div style="font-size:12px;opacity:.8;margin-top:3px">📅 ${jEsc(r.fecha || '')}${r.hora ? ' · ' + jEsc(r.hora) : ''}${r.lugar ? ' · ' + jEsc(r.lugar) : ''} · ${temas.length} TEMA${temas.length === 1 ? '' : 'S'}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <div style="flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden"><div style="height:100%;width:${pct}%;background:${presentes.length >= q ? '#2ecc71' : '#d4af37'}"></div></div>
+      <div style="font-size:11px;font-weight:800;white-space:nowrap">${presentes.length >= q ? '✅ QUÓRUM' : 'QUÓRUM'} ${presentes.length}/${q}</div>
+    </div>${cta}</div>`;
+}
+
+// ── Modal ────────────────────────────────────────────────────────
+async function abrirJunta() {
+  _jVista = null;
+  openModal('modal-junta');
+  document.getElementById('junta-content').innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)">🔨 LLAMANDO AL ORDEN...</div>';
+  await cargarJunta();
+  renderJunta();
+}
+
+function renderJunta() {
+  const el = document.getElementById('junta-content'); if (!el) return;
+  if (S.juntaOk === false) {
+    el.innerHTML = `<div class="empty"><div class="em">🏛️</div>FALTAN LAS TABLAS DE LA JUNTA EN SUPABASE<br><span style="font-size:11px">${isAdmin() ? 'Corré el SQL de reuniones y volvé a abrir.' : 'Avisale al admin.'}</span></div>`;
+    return;
+  }
+  const j = S.junta;
+  if (!j) { el.innerHTML = (isAdmin() ? jFormConvocar() : '<div class="empty"><div class="em">🏛️</div>NO HAY REUNIONES CONVOCADAS<br><span style="font-size:11px">El directorio descansa. Por ahora.</span></div>') + '<div id="junta-hist"></div>'; jPintarTemasNuevos(); jCargarHistorial(); return; }
+
+  const { r, temas, presentes } = j;
+  const enCurso = r.estado === 'en_curso';
+  const admin = isAdmin();
+  const q = r.quorum || 1;
+  const miembros = jMiembros();
+  const presOk = jQuorumOk(j);
+
+  let h = `<div style="border-radius:14px;padding:14px;background:linear-gradient(135deg,#0b1d3a,#1c2f55);border:1px solid #d4af37;color:#fff;margin-bottom:12px">
+    <div style="font-size:10px;letter-spacing:2px;color:#d4af37;font-weight:800">LA CALETA HOLDINGS, INC. · BOARD OF DIRECTORS</div>
+    <div style="font-size:18px;font-weight:900;margin-top:4px;text-transform:uppercase">${jEsc(r.titulo)}</div>
+    <div style="font-size:12px;opacity:.85;margin-top:4px">📅 ${jEsc(r.fecha || '')}${r.hora ? ' · 🕐 ' + jEsc(r.hora) : ''}${r.lugar ? ' · 📍 ' + jEsc(r.lugar) : ''}</div>
+    <div style="font-size:12px;margin-top:8px">👔 CHAIRMAN: <b>${jEsc((r.presidente || '').toUpperCase())}</b>${r.secretario ? ` · ✍️ SECRETARIO: <b>${jEsc(r.secretario.toUpperCase())}</b>` : ''}</div>
+    <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:900;padding:4px 10px;border-radius:8px;${enCurso ? 'background:#c0392b' : 'background:rgba(212,175,55,.25);color:#f5d76e'}">${enCurso ? '🔴 SESIÓN EN CURSO' : '📜 CONVOCADA — AÚN NO INICIA'}</div>
+  </div>`;
+
+  // Quórum
+  h += `<div class="sh">✋ QUÓRUM · ${presentes.length}/${q} ${presOk ? '<span style="color:var(--green)">ALCANZADO</span>' : '<span style="color:var(--muted)">REQUERIDO</span>'}</div>
+    <div class="card" style="margin-bottom:12px">`;
+  if (presOk && enCurso) h += `<div style="font-size:12px;color:var(--green);font-weight:800;margin-bottom:8px">🔨 "THE MEETING IS CALLED TO ORDER."</div>`;
+  if (admin) {
+    h += `<div style="font-size:10px;color:var(--muted);font-weight:700;margin-bottom:6px">TOCÁ PARA MARCAR / DESMARCAR PRESENTES</div><div style="display:flex;flex-wrap:wrap;gap:6px">${miembros.map(n => { const on = jPresente(j, n); return `<button type="button" data-n="${jEsc(n)}" onclick="juntaTogglePresente(this.dataset.n)" style="padding:6px 10px;border-radius:14px;font-size:11px;font-weight:800;cursor:pointer;text-transform:uppercase;border:1px solid ${on ? 'var(--green)' : 'var(--rim)'};background:${on ? 'rgba(46,204,113,.18)' : 'var(--ash)'};color:${on ? 'var(--green)' : 'var(--muted)'}">${on ? '✓ ' : ''}${jEsc(n.split(' ')[0])}</button>`; }).join('')}</div>`;
+  } else {
+    h += presentes.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${presentes.map(p => `<span style="padding:5px 10px;border-radius:12px;font-size:11px;font-weight:800;background:rgba(46,204,113,.15);color:var(--green);text-transform:uppercase">✓ ${jEsc(p.nombre.split(' ')[0])}</span>`).join('')}</div>` : '<div style="font-size:12px;color:var(--muted)">NADIE DIO EL PRESENTE TODAVÍA</div>';
+    if (enCurso && !jPresente(j, me)) h += `<button class="btp" style="width:100%;margin-top:10px" onclick="juntaPresente()">✋ DAR EL PRESENTE</button>`;
+    else if (!enCurso) h += `<div style="font-size:11px;color:var(--muted);margin-top:8px">EL PRESENTE SE DA CUANDO EL CHAIRMAN ABRA LA SESIÓN</div>`;
+  }
+  h += `</div>`;
+
+  // Orden del día
+  h += `<div class="sh">📋 ORDEN DEL DÍA</div>`;
+  if (!temas.length) h += `<div class="card" style="margin-bottom:12px;font-size:12px;color:var(--muted)">SIN TEMAS CARGADOS</div>`;
+  temas.forEach((t, i) => { h += jTemaCard(j, t, i); });
+
+  // Proponer tema (todos) / agregar (admin)
+  h += `<div class="card" style="margin-bottom:12px">
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px">${admin ? '➕ AGREGAR TEMA' : '💡 PROPONER UN TEMA ("VARIOS")'}</div>
+      <input class="fi" id="j-nuevo-tema" placeholder="EJ: AUMENTO DE LA CUOTA DEL CARBÓN" maxlength="80" style="text-transform:uppercase;margin-bottom:8px">
+      <div style="display:flex;gap:8px"><button class="btp" style="flex:1" onclick="juntaAgregarTema(true)">🗳️ CON VOTACIÓN</button><button class="btg" style="flex:1" onclick="juntaAgregarTema(false)">📝 SOLO TRATAR</button></div>
+    </div>`;
+
+  // Controles del chairman
+  if (admin) {
+    h += `<div class="sh">👔 CONTROLES DEL CHAIRMAN</div><div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">`;
+    if (!enCurso) h += `<button class="btp" onclick="juntaEstado('en_curso')">🔔 DECLARAR ABIERTA LA SESIÓN</button>`;
+    else h += `<button class="btp" style="background:linear-gradient(135deg,#c0392b,#8e2318)" onclick="juntaLevantar()">🔨 LEVANTAR LA SESIÓN Y LABRAR ACTA</button>`;
+    h += `<button class="btg" onclick="juntaCompartirConvocatoria()">📲 MANDAR CONVOCATORIA AL GRUPO</button>
+      <button class="btg" style="color:var(--red)" onclick="juntaEliminar()">🗑️ CANCELAR REUNIÓN</button></div>`;
+  } else {
+    h += `<button class="btg" style="width:100%;margin-bottom:12px" onclick="juntaCompartirConvocatoria()">📲 COMPARTIR CONVOCATORIA</button>`;
+  }
+  h += '<div id="junta-hist"></div>';
+  el.innerHTML = h;
+  jCargarHistorial();
+}
+
+function jTemaCard(j, t, i) {
+  const admin = isAdmin(), enCurso = j.r.estado === 'en_curso';
+  const c = jConteo(j, t.id);
+  const miVoto = j.votos.find(v => v.tema_id === t.id && jYo(v.nombre))?.voto;
+  const res = J_RES[t.resultado];
+  let h = `<div class="card" style="margin-bottom:8px;${t.estado === 'votando' ? 'border:2px solid #d4af37;' : ''}">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div style="min-width:26px;height:26px;border-radius:50%;background:#1c2f55;color:#d4af37;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center">${i + 1}</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:800;text-transform:uppercase">${jEsc(t.titulo)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">${t.mocion ? '🗳️ MOCIÓN' : '📝 PARA TRATAR'}${t.propuesto_por ? ' · PROPUSO ' + jEsc(t.propuesto_por.split(' ')[0].toUpperCase()) : ''}</div>
+      </div>
+      ${admin && t.estado === 'pendiente' ? `<button onclick="juntaBorrarTema(${t.id})" style="background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer">🗑️</button>` : ''}
+    </div>`;
+  if (res) h += `<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:${res.c}22;border:1px solid ${res.c};color:${res.c};font-size:13px;font-weight:900">${res.t} <span style="font-size:10px;opacity:.85">· ${res.s}</span></div>`;
+  if (t.mocion && (t.estado === 'votando' || t.estado === 'cerrado')) {
+    const tot = Math.max(1, c.total);
+    const barra = (lb, n, col) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;font-weight:800"><div style="width:72px">${lb}</div><div style="flex:1;height:8px;border-radius:5px;background:var(--ash);overflow:hidden"><div style="height:100%;width:${n / tot * 100}%;background:${col}"></div></div><div style="width:18px;text-align:right">${n}</div></div>`;
+    h += `<div style="margin-top:8px">${barra('A FAVOR', c.favor, '#2ecc71')}${barra('EN CONTRA', c.contra, '#e74c3c')}${barra('ABSTENC.', c.abst, '#95a5a6')}</div>`;
+  }
+  if (t.estado === 'votando') {
+    if (jPresente(j, me)) {
+      const b = (k, lb, col) => `<button onclick="juntaVotar(${t.id},'${k}')" style="flex:1;padding:10px 4px;border-radius:10px;font-size:11px;font-weight:900;cursor:pointer;border:2px solid ${col};background:${miVoto === k ? col : 'transparent'};color:${miVoto === k ? '#fff' : col}">${lb}</button>`;
+      h += `<div style="font-size:11px;font-weight:800;color:#d4af37;margin-top:10px">"ALL IN FAVOR?" ${miVoto ? '· PODÉS CAMBIAR HASTA QUE CIERRE' : ''}</div><div style="display:flex;gap:6px;margin-top:6px">${b('favor', '👍 A FAVOR', '#2ecc71')}${b('contra', '👎 EN CONTRA', '#e74c3c')}${b('abst', '🤷 ABSTENCIÓN', '#95a5a6')}</div>`;
+    } else h += `<div style="font-size:11px;color:var(--muted);margin-top:8px">SOLO VOTAN LOS PRESENTES · DÁ EL PRESENTE PRIMERO</div>`;
+  }
+  if (admin && enCurso && t.mocion) {
+    if (t.estado === 'pendiente' && !j.temas.some(x => x.estado === 'votando')) h += `<button class="btp" style="width:100%;margin-top:10px" onclick="juntaAbrirVotacion(${t.id})">🗳️ SOMETER A VOTACIÓN</button>`;
+    if (t.estado === 'votando') h += `<button class="btp" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#d4af37,#a8861e);color:#0b1d3a" onclick="juntaCerrarVotacion(${t.id})">🔨 CERRAR VOTACIÓN</button>`;
+  }
+  if (admin && enCurso && !t.mocion && t.estado === 'pendiente') h += `<button class="btg" style="width:100%;margin-top:10px" onclick="juntaMarcarTratado(${t.id})">✔️ MARCAR COMO TRATADO</button>`;
+  return h + '</div>';
+}
+
+// ── Convocar (admin) ─────────────────────────────────────────────
+function jFormConvocar() {
+  const miembros = jMiembros();
+  const q = Math.floor(miembros.length / 2) + 1;
+  const dp = (S.event?.event_date || '').split('/');
+  const fISO = dp.length === 3 ? `${dp[2]}-${dp[1].padStart(2, '0')}-${dp[0].padStart(2, '0')}` : '';
+  return `<div style="border-radius:14px;padding:14px;background:linear-gradient(135deg,#0b1d3a,#1c2f55);border:1px solid #d4af37;color:#fff;margin-bottom:12px;text-align:center">
+      <div style="font-size:34px">🏛️</div><div style="font-size:11px;letter-spacing:2px;color:#d4af37;font-weight:800;margin-top:4px">LA CALETA HOLDINGS, INC.</div>
+      <div style="font-size:16px;font-weight:900;margin-top:2px">CONVOCAR A JUNTA DIRECTIVA</div></div>
+    <label class="fl">Título</label><input class="fi" id="j-titulo" value="REUNIÓN ORDINARIA DE JUNTA DIRECTIVA" maxlength="70" style="text-transform:uppercase;font-weight:700">
+    <div style="display:flex;gap:8px"><div style="flex:1"><label class="fl">Fecha</label><input class="fi" id="j-fecha" type="date" value="${fISO}"></div>
+    <div style="flex:1"><label class="fl">Hora</label><input class="fi" id="j-hora" placeholder="EJ: 11:00" maxlength="12"></div></div>
+    <label class="fl">Lugar</label><input class="fi" id="j-lugar" value="${jEsc(S.event?.location || 'LA CALETA')}" placeholder="EJ: AL LADO DE LA PARRILLA" style="text-transform:uppercase">
+    <label class="fl">Quórum (presentes mínimos) <span style="color:var(--muted);font-weight:400;text-transform:none;font-size:11px">— mitad + 1 de ${miembros.length}</span></label>
+    <input class="fi" id="j-quorum" type="number" inputmode="numeric" min="1" value="${q}" style="max-width:110px;text-align:center;font-weight:800;font-size:16px">
+    <label class="fl">✍️ Secretario de actas</label>
+    <input type="hidden" id="j-secretario" value="">
+    <div id="j-sec-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${miembros.filter(n => !jYo(n)).map(n => `<button type="button" data-n="${jEsc(n)}" onclick="jElegirSecretario(this)" style="padding:6px 10px;border-radius:14px;font-size:11px;font-weight:700;cursor:pointer;text-transform:uppercase;border:1px solid var(--rim);background:var(--ash);color:var(--text)">${jEsc(n.split(' ')[0])}</button>`).join('')}</div>
+    <label class="fl">📋 Orden del día</label>
+    <div id="j-temas-nuevos" style="margin-bottom:8px"></div>
+    <input class="fi" id="j-tema-input" placeholder="EJ: ¿CHORI O MORCILLA DE ENTRADA?" maxlength="80" style="text-transform:uppercase;margin-bottom:8px">
+    <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btg" style="flex:1" onclick="jSumarTema(true)">+ 🗳️ MOCIÓN</button><button class="btg" style="flex:1" onclick="jSumarTema(false)">+ 📝 PARA TRATAR</button></div>
+    <button class="btp" style="width:100%;margin-bottom:16px" onclick="juntaConvocar()">📜 CONVOCAR REUNIÓN</button>`;
+}
+function jElegirSecretario(btn) {
+  document.getElementById('j-secretario').value = btn.dataset.n;
+  document.querySelectorAll('#j-sec-pills button').forEach(b => { const on = b === btn; b.style.borderColor = on ? 'var(--fire)' : 'var(--rim)'; b.style.background = on ? 'rgba(245,197,24,.18)' : 'var(--ash)'; b.style.color = on ? 'var(--fire)' : 'var(--text)'; });
+}
+function jSumarTema(mocion) {
+  const inp = document.getElementById('j-tema-input'); const v = (inp?.value || '').trim().toUpperCase();
+  if (!v) return;
+  _jTemasNuevos.push({ titulo: v, mocion }); inp.value = ''; jPintarTemasNuevos();
+}
+function jQuitarTema(i) { _jTemasNuevos.splice(i, 1); jPintarTemasNuevos(); }
+function jPintarTemasNuevos() {
+  const box = document.getElementById('j-temas-nuevos'); if (!box) return;
+  box.innerHTML = _jTemasNuevos.map((t, i) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--ash);margin-bottom:5px;font-size:12px;font-weight:700"><span>${i + 1}.</span><span style="flex:1">${jEsc(t.titulo)}</span><span style="font-size:10px;color:var(--muted)">${t.mocion ? '🗳️' : '📝'}</span><button onclick="jQuitarTema(${i})" style="background:none;border:none;color:var(--red);cursor:pointer">✕</button></div>`).join('');
+}
+async function juntaConvocar() {
+  const val = id => (document.getElementById(id)?.value || '').trim();
+  const f = val('j-fecha').split('-');
+  const fecha = f.length === 3 ? `${f[2]}/${f[1]}/${f[0]}` : '';
+  const pend = val('j-tema-input'); if (pend) jSumarTema(true);
+  const row = { titulo: (val('j-titulo') || 'REUNIÓN DE JUNTA DIRECTIVA').toUpperCase(), fecha, hora: val('j-hora'), lugar: val('j-lugar').toUpperCase(), quorum: Math.max(1, parseInt(val('j-quorum')) || 1), presidente: me, secretario: val('j-secretario') || null, estado: 'convocada' };
+  const { data, error } = await sb.from('reuniones').insert(row).select().single();
+  if (error) { toast('❌ No se pudo convocar (¿corriste el SQL?)', 'var(--red)', 4000); return; }
+  if (_jTemasNuevos.length) await sb.from('reunion_temas').insert(_jTemasNuevos.map((t, i) => ({ reunion_id: data.id, orden: i + 1, titulo: t.titulo, mocion: t.mocion, estado: 'pendiente', propuesto_por: me })));
+  _jTemasNuevos = [];
+  toast('📜 Junta convocada');
+  await cargarJunta(); renderJunta(); renderOverview();
+}
+
+// ── Acciones ─────────────────────────────────────────────────────
+async function jRefrescar() { await cargarJunta(); renderJunta(); renderOverview(); }
+async function juntaPresente() {
+  const j = S.junta; if (!j || j.r.estado !== 'en_curso') return;
+  const { error } = await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre: me }, { onConflict: 'reunion_id,nombre' });
+  if (error) { toast('❌ No se pudo dar el presente', 'var(--red)'); return; }
+  toast('✋ Presente. "Noted for the record."');
+  await jRefrescar();
+}
+async function juntaTogglePresente(nombre) {
+  const j = S.junta; if (!j || !isAdmin()) return;
+  if (jPresente(j, nombre)) await sb.from('reunion_presentes').delete().eq('reunion_id', j.r.id).eq('nombre', j.presentes.find(x => normNombre(x.nombre) === normNombre(nombre)).nombre);
+  else await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre }, { onConflict: 'reunion_id,nombre' });
+  await jRefrescar();
+}
+async function juntaVotar(temaId, voto) {
+  const j = S.junta; if (!j || !jPresente(j, me)) return;
+  const { error } = await sb.from('reunion_votos').upsert({ reunion_id: j.r.id, tema_id: temaId, nombre: me, voto }, { onConflict: 'tema_id,nombre' });
+  if (error) { toast('❌ El voto no entró', 'var(--red)'); return; }
+  toast(voto === 'favor' ? '👍 "AYE"' : voto === 'contra' ? '👎 "NAY"' : '🤷 Abstención registrada');
+  await jRefrescar();
+}
+async function juntaAgregarTema(mocion) {
+  const j = S.junta; if (!j) return;
+  const titulo = (document.getElementById('j-nuevo-tema')?.value || '').trim().toUpperCase();
+  if (!titulo) { toast('Escribí el tema', 'var(--ember)'); return; }
+  const orden = Math.max(0, ...j.temas.map(t => t.orden || 0)) + 1;
+  const { error } = await sb.from('reunion_temas').insert({ reunion_id: j.r.id, orden, titulo, mocion, estado: 'pendiente', propuesto_por: me });
+  if (error) { toast('❌ No se pudo agregar', 'var(--red)'); return; }
+  toast(isAdmin() ? '➕ Tema agregado' : '💡 Tema propuesto al directorio');
+  await jRefrescar();
+}
+async function juntaBorrarTema(id) {
+  if (!(await showConfirm('¿Sacar este tema del orden del día?', { icon: '🗑️' }))) return;
+  await sb.from('reunion_votos').delete().eq('tema_id', id);
+  await sb.from('reunion_temas').delete().eq('id', id);
+  await jRefrescar();
+}
+async function juntaEstado(estado) {
+  const j = S.junta; if (!j) return;
+  await sb.from('reuniones').update({ estado }).eq('id', j.r.id);
+  if (estado === 'en_curso') { toast('🔔 Sesión abierta — a dar el presente', 'var(--fire)', 4000); await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre: me }, { onConflict: 'reunion_id,nombre' }); }
+  await jRefrescar();
+}
+async function juntaAbrirVotacion(id) {
+  const j = S.junta; if (!j) return;
+  if (!jQuorumOk(j) && !(await showConfirm(`No hay quórum (${j.presentes.length}/${j.r.quorum}). Si cerrás la votación así, la moción queda NULA. ¿Abrir igual?`, { icon: '⚠️' }))) return;
+  await sb.from('reunion_temas').update({ estado: 'votando' }).eq('id', id);
+  toast('🗳️ "The floor is open for voting"', 'var(--fire)');
+  await jRefrescar();
+}
+function jCalcResultado(j, t) {
+  if (!jQuorumOk(j)) return 'nula';
+  const c = jConteo(j, t.id);
+  if (c.favor > c.contra) return 'aprobada';
+  if (c.contra > c.favor) return 'rechazada';
+  // Empate: desempata el voto del chairman
+  const vp = j.votos.find(v => v.tema_id === t.id && normNombre(v.nombre) === normNombre(j.r.presidente))?.voto;
+  return vp === 'favor' ? 'aprobada' : vp === 'contra' ? 'rechazada' : 'empate';
+}
+async function juntaCerrarVotacion(id) {
+  const j = S.junta; if (!j) return;
+  const t = j.temas.find(x => x.id === id); if (!t) return;
+  const resultado = jCalcResultado(j, t);
+  await sb.from('reunion_temas').update({ estado: 'cerrado', resultado }).eq('id', id);
+  toast(J_RES[resultado].t, resultado === 'aprobada' ? 'var(--green)' : resultado === 'rechazada' ? 'var(--red)' : 'var(--ember)', 4000);
+  if (resultado === 'aprobada' && typeof confetiSorteo === 'function') confetiSorteo();
+  await jRefrescar();
+}
+async function juntaMarcarTratado(id) {
+  await sb.from('reunion_temas').update({ estado: 'cerrado', resultado: 'tratado' }).eq('id', id);
+  await jRefrescar();
+}
+async function juntaLevantar() {
+  const j = S.junta; if (!j) return;
+  if (!(await showConfirm('¿Levantar la sesión? Se cierran las votaciones abiertas y se labra el acta.', { icon: '🔨', okText: 'MEETING ADJOURNED' }))) return;
+  for (const t of j.temas) {
+    if (t.estado === 'votando') await sb.from('reunion_temas').update({ estado: 'cerrado', resultado: jCalcResultado(j, t) }).eq('id', t.id);
+    else if (t.estado === 'pendiente') await sb.from('reunion_temas').update({ estado: 'cerrado', resultado: 'no_tratado' }).eq('id', t.id);
+  }
+  const id = j.r.id;
+  await sb.from('reuniones').update({ estado: 'cerrada', cerrada_at: new Date().toISOString() }).eq('id', id);
+  toast('🔨 "Meeting adjourned."', 'var(--fire)', 4000);
+  await cargarJunta(); renderOverview();
+  verActaJunta(id);
+}
+async function juntaEliminar() {
+  const j = S.junta; if (!j) return;
+  if (!(await showConfirm('¿Cancelar la reunión? Se borra todo (temas, presentes y votos).', { icon: '🗑️', okText: 'CANCELAR REUNIÓN', cancelText: 'VOLVER' }))) return;
+  const id = j.r.id;
+  await sb.from('reunion_votos').delete().eq('reunion_id', id);
+  await sb.from('reunion_presentes').delete().eq('reunion_id', id);
+  await sb.from('reunion_temas').delete().eq('reunion_id', id);
+  await sb.from('reuniones').delete().eq('id', id);
+  toast('🗑️ Reunión cancelada');
+  await jRefrescar();
+}
+
+// ── Acta ─────────────────────────────────────────────────────────
+function jActaTexto(j) {
+  const { r, temas, presentes } = j;
+  const total = jMiembros().length;
+  const hora = r.cerrada_at ? new Date(r.cerrada_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' }) : '';
+  const L = [];
+  L.push('🏛️ *LA CALETA HOLDINGS, INC.*');
+  L.push('*ACTA DE REUNIÓN DE JUNTA DIRECTIVA*');
+  L.push(r.titulo);
+  L.push(`📅 ${r.fecha || ''}${r.hora ? ' · ' + r.hora : ''}${r.lugar ? ' · ' + r.lugar : ''}`);
+  L.push(`👔 Chairman of the Board: ${r.presidente || '-'}${r.secretario ? ' · ✍️ Secretario: ' + r.secretario : ''}`);
+  L.push('');
+  L.push(`✋ Presentes (${presentes.length}/${total}): ${presentes.map(p => p.nombre).join(', ') || 'nadie'}`);
+  L.push(`Quórum requerido: ${r.quorum} · ${jQuorumOk(j) ? 'ALCANZADO ✅' : 'NO ALCANZADO ❌'}`);
+  L.push('');
+  L.push('*ORDEN DEL DÍA*');
+  temas.forEach((t, i) => {
+    const res = J_RES[t.resultado] || J_RES.no_tratado;
+    const c = jConteo(j, t.id);
+    L.push(`${i + 1}. ${t.titulo}`);
+    L.push(`   ${res.t}${t.mocion && c.total ? ` (${c.favor} a favor · ${c.contra} en contra · ${c.abst} abst.)` : ''}`);
+  });
+  L.push('');
+  L.push(`No habiendo más asuntos que tratar${hora ? ', siendo las ' + hora + ' hs' : ''}, el Chairman levanta la sesión. _"Meeting adjourned."_ 🔨`);
+  return L.join('\n');
+}
+async function verActaJunta(id) {
+  _jVista = { acta: id };
+  const el = document.getElementById('junta-content'); if (!el) return;
+  if (!document.getElementById('modal-junta').classList.contains('open')) openModal('modal-junta');
+  el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)">✍️ LABRANDO ACTA...</div>';
+  const { data: r } = await sb.from('reuniones').select('*').eq('id', id).single();
+  if (!r) { el.innerHTML = '<div class="empty">NO SE ENCONTRÓ EL ACTA</div>'; return; }
+  const j = await cargarReunionCompleta(r);
+  window._jActaActual = jActaTexto(j);
+  const html = jEsc(window._jActaActual).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/_(.+?)_/g, '<i>$1</i>').replace(/\n/g, '<br>');
+  el.innerHTML = `<button class="hist-back" onclick="_jVista=null;abrirJunta()">← VOLVER A LA JUNTA</button>
+    <div style="border-radius:12px;padding:16px;background:#f7f1e1;color:#2b2416;font-family:Georgia,serif;font-size:13px;line-height:1.55;border:1px solid #d4af37;box-shadow:inset 0 0 30px rgba(120,90,30,.15);margin:10px 0 12px">${html}
+      <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:11px;font-style:italic;opacity:.75"><span>______________<br>${jEsc(r.presidente || '')}<br>Chairman</span><span style="text-align:right">______________<br>${jEsc(r.secretario || '')}<br>Secretario</span></div></div>
+    <button class="btp" style="width:100%;margin-bottom:8px;background:#25d366" onclick="juntaCompartirActa()">📲 COMPARTIR ACTA EN EL GRUPO</button>`;
+}
+async function jShare(txt) {
+  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+}
+function juntaCompartirActa() { if (window._jActaActual) jShare(window._jActaActual); }
+function juntaCompartirConvocatoria() {
+  const j = S.junta; if (!j) return;
+  const { r, temas } = j;
+  const txt = ['🏛️ *LA CALETA HOLDINGS, INC.*', '*CONVOCATORIA A JUNTA DIRECTIVA*', r.titulo,
+    `📅 ${r.fecha || ''}${r.hora ? ' · 🕐 ' + r.hora : ''}${r.lugar ? ' · 📍 ' + r.lugar : ''}`,
+    `Quórum requerido: ${r.quorum} miembros`, '', '*ORDEN DEL DÍA*',
+    ...temas.map((t, i) => `${i + 1}. ${t.titulo}${t.mocion ? ' 🗳️' : ''}`), '',
+    'Se ruega puntualidad. La inasistencia será registrada en actas. 🔨', '— El Chairman of the Board'].join('\n');
+  jShare(txt);
+}
+async function jCargarHistorial() {
+  const box = document.getElementById('junta-hist'); if (!box) return;
+  const { data } = await sb.from('reuniones').select('id,titulo,fecha').eq('estado', 'cerrada').order('id', { ascending: false }).limit(20);
+  if (!data?.length) return;
+  box.innerHTML = `<div class="sh">📚 ACTAS ANTERIORES</div><div class="card">${data.map(r => `<div class="pr" style="cursor:pointer" onclick="verActaJunta(${r.id})"><div class="pl"><div class="av n" style="font-size:16px">📜</div><div><div class="pname">${jEsc(r.titulo)}</div><div class="psub">${jEsc(r.fecha || '')}</div></div></div><div style="color:var(--muted)">›</div></div>`).join('')}</div>`;
 }
 
 // ══ PAGOS — Supabase ══════════════════════════════════════════════════════
