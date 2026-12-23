@@ -8385,10 +8385,15 @@ function juntaRefreshRT() {
   }, 400);
 }
 
+// Voto virtual (no presente) = 0,5 · presencial = 1. El quórum es solo presencial.
+const J_PESO_VIRTUAL = 0.5;
 function jConteo(j, temaId) {
   const vs = j.votos.filter(v => v.tema_id === temaId);
-  return { favor: vs.filter(v => v.voto === 'favor').length, contra: vs.filter(v => v.voto === 'contra').length, abst: vs.filter(v => v.voto === 'abst').length, total: vs.length };
+  const w = v => v.virtual ? J_PESO_VIRTUAL : 1;
+  const sum = k => vs.filter(v => v.voto === k).reduce((a, v) => a + w(v), 0);
+  return { favor: sum('favor'), contra: sum('contra'), abst: sum('abst'), total: vs.reduce((a, v) => a + w(v), 0), virtuales: vs.filter(v => v.virtual).length };
 }
+const jN = n => Number.isInteger(n) ? String(n) : n.toLocaleString('es-AR');
 const jQuorumOk = j => j.presentes.length >= (j.r.quorum || 1);
 const jPresente = (j, n) => j.presentes.some(x => normNombre(x.nombre) === normNombre(n));
 
@@ -8507,14 +8512,18 @@ function jTemaCard(j, t, i) {
   if (res) h += `<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:${res.c}22;border:1px solid ${res.c};color:${res.c};font-size:13px;font-weight:900">${res.t} <span style="font-size:10px;opacity:.85">· ${res.s}</span></div>`;
   if (t.mocion && (t.estado === 'votando' || t.estado === 'cerrado')) {
     const tot = Math.max(1, c.total);
-    const barra = (lb, n, col) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;font-weight:800"><div style="width:72px">${lb}</div><div style="flex:1;height:8px;border-radius:5px;background:var(--ash);overflow:hidden"><div style="height:100%;width:${n / tot * 100}%;background:${col}"></div></div><div style="width:18px;text-align:right">${n}</div></div>`;
-    h += `<div style="margin-top:8px">${barra('A FAVOR', c.favor, '#2ecc71')}${barra('EN CONTRA', c.contra, '#e74c3c')}${barra('ABSTENC.', c.abst, '#95a5a6')}</div>`;
+    const barra = (lb, n, col) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11px;font-weight:800"><div style="width:72px">${lb}</div><div style="flex:1;height:8px;border-radius:5px;background:var(--ash);overflow:hidden"><div style="height:100%;width:${n / tot * 100}%;background:${col}"></div></div><div style="width:26px;text-align:right">${jN(n)}</div></div>`;
+    h += `<div style="margin-top:8px">${barra('A FAVOR', c.favor, '#2ecc71')}${barra('EN CONTRA', c.contra, '#e74c3c')}${barra('ABSTENC.', c.abst, '#95a5a6')}${c.virtuales ? `<div style="font-size:10px;color:var(--muted);margin-top:5px">🌐 INCLUYE ${c.virtuales} VOTO${c.virtuales === 1 ? '' : 'S'} VIRTUAL${c.virtuales === 1 ? '' : 'ES'} (VALEN 50%)</div>` : ''}</div>`;
   }
   if (t.estado === 'votando') {
-    if (jPresente(j, me)) {
+    if (!isInvitado() && !isPendiente()) {
+      const pres = jPresente(j, me);
       const b = (k, lb, col) => `<button onclick="juntaVotar(${t.id},'${k}')" style="flex:1;padding:10px 4px;border-radius:10px;font-size:11px;font-weight:900;cursor:pointer;border:2px solid ${col};background:${miVoto === k ? col : 'transparent'};color:${miVoto === k ? '#fff' : col}">${lb}</button>`;
-      h += `<div style="font-size:11px;font-weight:800;color:#d4af37;margin-top:10px">"ALL IN FAVOR?" ${miVoto ? '· PODÉS CAMBIAR HASTA QUE CIERRE' : ''}</div><div style="display:flex;gap:6px;margin-top:6px">${b('favor', '👍 A FAVOR', '#2ecc71')}${b('contra', '👎 EN CONTRA', '#e74c3c')}${b('abst', '🤷 ABSTENCIÓN', '#95a5a6')}</div>`;
-    } else h += `<div style="font-size:11px;color:var(--muted);margin-top:8px">SOLO VOTAN LOS PRESENTES · DÁ EL PRESENTE PRIMERO</div>`;
+      h += pres
+        ? `<div style="font-size:11px;font-weight:800;color:#d4af37;margin-top:10px">"ALL IN FAVOR?" ${miVoto ? '· PODÉS CAMBIAR HASTA QUE CIERRE' : ''}</div>`
+        : `<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(93,173,226,.12);border:1px solid rgba(93,173,226,.5);font-size:11px;font-weight:800;color:#5dade2">🌐 VOTO VIRTUAL · VALE 50% · NO SUMA AL QUÓRUM${j.r.estado === 'en_curso' ? `<br><span style="font-weight:600;opacity:.85">¿Estás ahí? Dá el presente y vale completo.</span> <a onclick="juntaPresente()" style="text-decoration:underline;cursor:pointer">✋ DAR PRESENTE</a>` : ''}</div>`;
+      h += `<div style="display:flex;gap:6px;margin-top:6px">${b('favor', '👍 A FAVOR', '#2ecc71')}${b('contra', '👎 EN CONTRA', '#e74c3c')}${b('abst', '🤷 ABSTENCIÓN', '#95a5a6')}</div>`;
+    }
   }
   if (admin && enCurso && t.mocion) {
     if (t.estado === 'pendiente' && !j.temas.some(x => x.estado === 'votando')) h += `<button class="btp" style="width:100%;margin-top:10px" onclick="juntaAbrirVotacion(${t.id})">🗳️ SOMETER A VOTACIÓN</button>`;
@@ -8582,20 +8591,27 @@ async function juntaPresente() {
   const j = S.junta; if (!j || j.r.estado !== 'en_curso') return;
   const { error } = await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre: me }, { onConflict: 'reunion_id,nombre' });
   if (error) { toast('❌ No se pudo dar el presente', 'var(--red)'); return; }
+  await sb.from('reunion_votos').update({ virtual: false }).eq('reunion_id', j.r.id).eq('nombre', me);
   toast('✋ Presente. "Noted for the record."');
   await jRefrescar();
 }
 async function juntaTogglePresente(nombre) {
   const j = S.junta; if (!j || !isAdmin()) return;
-  if (jPresente(j, nombre)) await sb.from('reunion_presentes').delete().eq('reunion_id', j.r.id).eq('nombre', j.presentes.find(x => normNombre(x.nombre) === normNombre(nombre)).nombre);
-  else await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre }, { onConflict: 'reunion_id,nombre' });
+  if (jPresente(j, nombre)) {
+    await sb.from('reunion_presentes').delete().eq('reunion_id', j.r.id).eq('nombre', j.presentes.find(x => normNombre(x.nombre) === normNombre(nombre)).nombre);
+    await sb.from('reunion_votos').update({ virtual: true }).eq('reunion_id', j.r.id).eq('nombre', nombre);
+  } else {
+    await sb.from('reunion_presentes').upsert({ reunion_id: j.r.id, nombre }, { onConflict: 'reunion_id,nombre' });
+    await sb.from('reunion_votos').update({ virtual: false }).eq('reunion_id', j.r.id).eq('nombre', nombre);
+  }
   await jRefrescar();
 }
 async function juntaVotar(temaId, voto) {
-  const j = S.junta; if (!j || !jPresente(j, me)) return;
-  const { error } = await sb.from('reunion_votos').upsert({ reunion_id: j.r.id, tema_id: temaId, nombre: me, voto }, { onConflict: 'tema_id,nombre' });
-  if (error) { toast('❌ El voto no entró', 'var(--red)'); return; }
-  toast(voto === 'favor' ? '👍 "AYE"' : voto === 'contra' ? '👎 "NAY"' : '🤷 Abstención registrada');
+  const j = S.junta; if (!j || isInvitado() || isPendiente()) return;
+  const virtual = !jPresente(j, me);
+  const { error } = await sb.from('reunion_votos').upsert({ reunion_id: j.r.id, tema_id: temaId, nombre: me, voto, virtual }, { onConflict: 'tema_id,nombre' });
+  if (error) { toast('❌ El voto no entró' + (isAdmin() ? ' (¿falta la columna virtual?)' : ''), 'var(--red)', 4000); return; }
+  toast((voto === 'favor' ? '👍 "AYE"' : voto === 'contra' ? '👎 "NAY"' : '🤷 Abstención registrada') + (virtual ? ' · 🌐 virtual (50%)' : ''));
   await jRefrescar();
 }
 async function juntaAgregarTema(mocion) {
@@ -8687,14 +8703,16 @@ function jActaTexto(j) {
   L.push(`👔 Chairman of the Board: ${r.presidente || '-'}${r.secretario ? ' · ✍️ Secretario: ' + r.secretario : ''}`);
   L.push('');
   L.push(`✋ Presentes (${presentes.length}/${total}): ${presentes.map(p => p.nombre).join(', ') || 'nadie'}`);
-  L.push(`Quórum requerido: ${r.quorum} · ${jQuorumOk(j) ? 'ALCANZADO ✅' : 'NO ALCANZADO ❌'}`);
+  L.push(`Quórum requerido: ${r.quorum} · ${jQuorumOk(j) ? 'ALCANZADO ✅' : 'NO ALCANZADO ❌'} (solo presenciales)`);
+  const virt = [...new Set(j.votos.filter(v => v.virtual).map(v => v.nombre))];
+  if (virt.length) L.push(`🌐 Votaron a distancia (50%): ${virt.join(', ')}`);
   L.push('');
   L.push('*ORDEN DEL DÍA*');
   temas.forEach((t, i) => {
     const res = J_RES[t.resultado] || J_RES.no_tratado;
     const c = jConteo(j, t.id);
     L.push(`${i + 1}. ${t.titulo}`);
-    L.push(`   ${res.t}${t.mocion && c.total ? ` (${c.favor} a favor · ${c.contra} en contra · ${c.abst} abst.)` : ''}`);
+    L.push(`   ${res.t}${t.mocion && c.total ? ` (${jN(c.favor)} a favor · ${jN(c.contra)} en contra · ${jN(c.abst)} abst.${c.virtuales ? ` · 🌐 ${c.virtuales} virtual${c.virtuales === 1 ? '' : 'es'} al 50%` : ''})` : ''}`);
   });
   L.push('');
   L.push(`No habiendo más asuntos que tratar${hora ? ', siendo las ' + hora + ' hs' : ''}, el Chairman levanta la sesión. _"Meeting adjourned."_ 🔨`);
