@@ -318,6 +318,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.panel.active{animation:none}.sk{animation:none}}
 
 /* ── COMPONENTES ────────────────── */
+.adm-g{min-width:0;height:50px;padding:0 8px;border:2px solid;border-radius:12px;font-size:12px;font-weight:800;letter-spacing:.3px;line-height:1.15;cursor:pointer;text-transform:uppercase;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;min-height:38px}
 .ph-t{font-family:var(--font-title);font-size:20px;letter-spacing:2px;color:var(--ember);white-space:nowrap}
 .ph-a{display:flex;gap:6px;flex-shrink:0}
@@ -778,9 +779,9 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
       <div id="mis-gastos-oculto"></div>
     </div>
     <button class="ph-b2" id="btn-recaudar" style="width:100%;margin-bottom:10px;border-color:rgba(245,197,24,.45);color:var(--fire)" onclick="abrirRecaudarBloque()">💰 COBRÉ LA PLATA DE TODOS</button>
-    <div id="gastos-admin-controls" style="display:none;gap:8px;margin:10px 0">
-      <button class="ph-b2" style="flex:1;height:48px;font-size:13px;font-weight:800;border-width:2px;border-color:rgba(39,174,96,.5);color:var(--green)" onclick="openModal('modal-cuentas')">📊 DASHBOARD DE COBRO</button>
-      <button class="ph-b2" style="flex:1;height:48px;font-size:13px;font-weight:800;border-width:2px;border-color:rgba(245,197,24,.5);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 CERRAR CUENTAS</button>
+    <div id="gastos-admin-controls" style="display:none;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px">
+      <button class="adm-g" style="border-color:rgba(39,174,96,.55);background:rgba(46,204,113,.14);color:var(--green)" onclick="openModal('modal-cuentas')">📊 DASHBOARD DE COBRO</button>
+      <button class="adm-g" style="border-color:rgba(245,197,24,.6);background:rgba(245,197,24,.16);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 CERRAR CUENTAS</button>
     </div>
     <div class="fw" id="fexp">
       <label class="fl">Concepto</label>
@@ -3130,7 +3131,7 @@ async function renderGastos() {
     if (sub) { const c = comensalesReales(), n = allP().length; sub.textContent = (S.event?.tipo === 'familiar' && c > n) ? '💑 +' + (c - n) + ' parejas · comen ' + c : ''; }
   }
   const gAdminCtrls = document.getElementById('gastos-admin-controls');
-  if (gAdminCtrls) gAdminCtrls.style.display = isAdmin() ? 'flex' : 'none';
+  if (gAdminCtrls) gAdminCtrls.style.display = isAdmin() ? 'grid' : 'none';
   // "Cobré la plata de todos" es para el mandi que juntó la guita; el admin cobra desde el Dashboard
   const btnRec = document.getElementById('btn-recaudar');
   if (btnRec) btnRec.style.display = isAdmin() ? 'none' : '';
@@ -3138,12 +3139,14 @@ async function renderGastos() {
   if (btnCuentas) {
     if (S.cuentasAbiertas) {
       btnCuentas.textContent = '🔓 REABRIR CUENTAS';
-      btnCuentas.style.borderColor = 'rgba(39,174,96,.4)';
+      btnCuentas.style.borderColor = 'rgba(39,174,96,.55)';
+      btnCuentas.style.background = 'rgba(46,204,113,.14)';
       btnCuentas.style.color = 'var(--green)';
       btnCuentas.setAttribute('onclick', 'reabrirCuentas()');
     } else {
       btnCuentas.textContent = '🔒 CERRAR CUENTAS';
-      btnCuentas.style.borderColor = 'rgba(245,197,24,.4)';
+      btnCuentas.style.borderColor = 'rgba(245,197,24,.6)';
+      btnCuentas.style.background = 'rgba(245,197,24,.16)';
       btnCuentas.style.color = 'var(--fire)';
       btnCuentas.setAttribute('onclick', 'cerrarCuentasAll()');
     }
