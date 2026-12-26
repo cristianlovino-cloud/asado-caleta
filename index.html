@@ -717,6 +717,8 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <div class="mas-item" onclick="showTab('carne')"><span>🥩</span>Carne</div>
     <div class="mas-item" onclick="showTab('locker')"><span>🔒</span>Locker</div>
     <div class="mas-item" onclick="showTab('sugerencias')"><span>💡</span>Ideas</div>
+    <div class="mas-item" onclick="cerrarMas();abrirStatsModal()"><span>🏆</span>Stats</div>
+    <div class="mas-item" onclick="cerrarMas();abrirHistorialUsuario()"><span>📚</span>Historial</div>
     <div class="mas-item" id="admin-toggle" onclick="cerrarMas();toggleAdminBar()" style="display:none;border-top:1px solid var(--rim);border-radius:0 0 10px 10px;margin-top:4px"><span>⚙️</span>Admin</div>
   </div>
 
@@ -4832,7 +4834,9 @@ function renderOvHero(conf, pendientes, cumples, fechaStr, diaSemanaStr, diff, e
     const hecho = ahoraAR().getTime() - creado;
     barraPct = total > 0 ? Math.max(0, Math.min(100, (hecho / total) * 100)) : 100;
   }
-  const loc = S.event?.location ? '<div class="ov-hero-loc">📍 ' + S.event.location.toUpperCase() + '</div>' : '';
+  const _sp = (!S.event?.archived && typeof parseSpotify === 'function') ? parseSpotify(S.event?.playlist_url) : null;
+  const musBtn = _sp ? '<a href="https://open.spotify.com/' + _sp.tipo + '/' + _sp.id + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:3px 9px;border-radius:12px;background:#1ed760;color:#000;font-size:10px;font-weight:900;letter-spacing:.5px;text-decoration:none;text-shadow:none;vertical-align:middle">🎵 PLAYLIST ▶</a>' : '';
+  const loc = (S.event?.location || musBtn) ? '<div class="ov-hero-loc">' + (S.event?.location ? '📍 ' + S.event.location.toUpperCase() : '') + musBtn + '</div>' : '';
   // Destacados (los que pusieron guita) van primero y más grandes. Guardamos el índice original para abrirSponsor().
   const spsAll = (S.sponsors || []).map((sp, i) => ({ sp, i }));
   const sps = spsAll.filter(x => x.sp.destacado).concat(spsAll.filter(x => !x.sp.destacado)).slice(0, 7);
@@ -5036,8 +5040,8 @@ function renderOvVotosStats() {
     : '';
   const statsBtn = '<div onclick="abrirStatsModal()" style="background:var(--smoke);border:1px solid var(--rim);border-radius:12px;padding:9px;cursor:pointer;text-align:center;font-size:12px;font-weight:800">🏆 STATS</div>';
   const historialBtn = '<div onclick="abrirHistorialUsuario()" style="background:var(--smoke);border:1px solid var(--rim);border-radius:12px;padding:9px;cursor:pointer;text-align:center;font-size:12px;font-weight:800">📚 HISTORIAL</div>';
-  const cols = 'repeat(' + (hayVotacion?3:2) + ',1fr)';
-  return '<div style="display:grid;grid-template-columns:' + cols + ';gap:8px;margin-bottom:10px">' + votosBtn + statsBtn + historialBtn + '</div>';
+  // Stats e Historial viven en el menú MÁS; acá solo aparece VOTAR cuando hay una votación abierta
+  return hayVotacion ? '<div style="margin-bottom:10px">' + votosBtn + '</div>' : '';
 }
 
 // Banner flotante para la próxima fecha especial (familiar o no) que todavía no
@@ -5715,7 +5719,7 @@ function renderOverview() {
     miEstado:   '',   // va adentro de la tarjeta de asistencia
     sorteo:     renderOvSorteo(),
     encuesta:   renderOvEncuesta(),
-    musica:     renderOvMusica(),
+    musica:     '',   // la playlist ahora es un botón adentro del cuadro del asado
     asistencia: renderOvAsistencia(conf, noVan, sinResp, miRsvp),
     roles:      renderOvRoles(),
     pendInv:    renderPendientesInvCard(),
@@ -5728,12 +5732,12 @@ function renderOverview() {
     junta:      renderOvJunta()
   };
   const ORDEN = diff === 0
-    ? ['roles','wrapped','junta','modoDia','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['roles','wrapped','junta','cumples','modoDia','hero','encuesta','navidad','sorteo','miEstado','asistencia','pendInv','banner','vac','sponsor','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['roles','wrapped','junta','banner','hero','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['roles','wrapped','junta','cumples','banner','hero','encuesta','navidad','sorteo','miEstado','asistencia','vac','pendInv','sponsor','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['roles','wrapped','junta','encuesta','hero','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['roles','wrapped','junta','banner','encuesta','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['roles','wrapped','junta','cumples','encuesta','hero','navidad','sorteo','vac','sponsor','asistencia','pendInv','votos','calendario','banner','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['roles','wrapped','junta','cumples','banner','encuesta','hero','asistencia','navidad','sponsor','sorteo','vac','miEstado','calendario','pendInv','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -5850,8 +5854,6 @@ async function cargarMetaSpotify(sp) {
     const r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + sp.tipo + '/' + sp.id));
     if (r.ok) { const j = await r.json(); _spMeta[k] = { titulo: j.title || '', img: j.thumbnail_url || '' }; }
   } catch (e) {}
-  const el = document.getElementById('ov-musica');
-  if (el && S.event) { const h = renderOvMusica(); el.innerHTML = h; _musHtmlPrev = h; }
 }
 function toggleSpotifyPlayer() {
   _spVerPlayer = !_spVerPlayer;
