@@ -387,6 +387,20 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .tk-act.danger:hover{border-color:var(--red);color:var(--red)}
 
 /* MENU */
+.tl-row{display:flex;align-items:stretch;gap:6px}
+.tl-h{width:46px;flex-shrink:0;text-align:right;font-family:var(--font-title);font-size:15px;letter-spacing:1px;color:var(--ember);padding-top:16px;cursor:pointer;line-height:1}
+.tl-h.sin{font-family:inherit;font-size:9px;font-weight:800;color:var(--muted);padding-top:12px;letter-spacing:.5px}
+.tl-ax{width:14px;flex-shrink:0;position:relative}
+.tl-ax::before{content:'';position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--rim)}
+.tl-row:first-child .tl-ax::before{top:20px}
+.tl-row:last-child .tl-ax::before{bottom:auto;height:20px}
+.tl-row:only-child .tl-ax::before{display:none}
+.tl-ax i{position:absolute;left:1px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--smoke);border:2px solid var(--ember);box-sizing:border-box}
+.tl-row.now .tl-ax i{background:#ff6a00;border-color:#ff6a00;box-shadow:0 0 0 4px rgba(255,106,0,.25)}
+.tl-row.now .tl-c{border-color:#ff6a00;box-shadow:0 0 12px rgba(255,106,0,.25)}
+.tl-c{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:4px 0;border-radius:12px;background:var(--ash);border:1px solid var(--rim)}
+.tl-tag{display:inline-block;font-size:9px;font-weight:900;padding:1px 6px;border-radius:6px;vertical-align:middle;margin-left:4px;letter-spacing:.3px}
+#menulist{padding:6px 10px 8px}
 .mr{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-bottom:1px solid var(--rim)}
 .mr:last-child{border-bottom:none}
 .ml{display:flex;align-items:center;gap:10px}
@@ -394,8 +408,8 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 .mnm{font-weight:600;font-size:13px}
 .mdt{font-size:11px;color:var(--muted);margin-top:1px}
 .mright{display:flex;align-items:center;gap:6px}
-.tok{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(39,174,96,.12);color:var(--green);border:1px solid rgba(39,174,96,.25);text-transform:uppercase;cursor:pointer}
-.tpn{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(245,197,24,.12);color:var(--ember);border:1px solid rgba(245,197,24,.25);text-transform:uppercase;cursor:pointer}
+.tok{white-space:nowrap;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(39,174,96,.12);color:var(--green);border:1px solid rgba(39,174,96,.25);text-transform:uppercase;cursor:pointer}
+.tpn{white-space:nowrap;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:rgba(245,197,24,.12);color:var(--ember);border:1px solid rgba(245,197,24,.25);text-transform:uppercase;cursor:pointer}
 .mdel{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 4px;display:none}
 
 /* WS */
@@ -763,10 +777,10 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
       <div style="font-size:12px;color:var(--muted);text-transform:uppercase">Cargá tu gasto tranquilo — el total, el reparto y quién debe qué se van a ver acá una vez que el admin cierre cuentas.</div>
       <div id="mis-gastos-oculto"></div>
     </div>
-    <button class="ph-b2" style="width:100%;margin-bottom:10px;border-color:rgba(245,197,24,.45);color:var(--fire)" onclick="abrirRecaudarBloque()">💰 COBRÉ LA PLATA DE TODOS</button>
+    <button class="ph-b2" id="btn-recaudar" style="width:100%;margin-bottom:10px;border-color:rgba(245,197,24,.45);color:var(--fire)" onclick="abrirRecaudarBloque()">💰 COBRÉ LA PLATA DE TODOS</button>
     <div id="gastos-admin-controls" style="display:none;gap:8px;margin:10px 0">
-      <button class="ph-b2" style="flex:1;border-color:rgba(39,174,96,.45);color:var(--green)" onclick="openModal('modal-cuentas')">📊 DASHBOARD DE COBRO</button>
-      <button class="ph-b2" style="flex:1;border-color:rgba(245,197,24,.45);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 CERRAR CUENTAS</button>
+      <button class="ph-b2" style="flex:1;height:48px;font-size:13px;font-weight:800;border-width:2px;border-color:rgba(39,174,96,.5);color:var(--green)" onclick="openModal('modal-cuentas')">📊 DASHBOARD DE COBRO</button>
+      <button class="ph-b2" style="flex:1;height:48px;font-size:13px;font-weight:800;border-width:2px;border-color:rgba(245,197,24,.5);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 CERRAR CUENTAS</button>
     </div>
     <div class="fw" id="fexp">
       <label class="fl">Concepto</label>
@@ -840,6 +854,9 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
       <input class="fi" id="mname" placeholder="ej: postre casero...">
       <label class="fl">Emoji</label>
       <input class="fi" id="memoji" placeholder="🍽️" style="max-width:74px;text-align:center">
+      <label class="fl">⏰ ¿A qué hora sale? <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;font-size:11px">(opcional)</span></label>
+      <input type="hidden" id="mhora" value="">
+      <div id="mhora-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
       <div class="frow">
         <button class="btp" onclick="addMenuItem()">AGREGAR AL MENÚ</button>
         <button class="btg" onclick="tf('fmenu')">✕</button>
@@ -2816,7 +2833,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#mas-menu') && 
 function actualizarPuntoMas() { document.getElementById('tab-mas')?.classList.toggle('dot', !!document.querySelector('#mas-menu .mention-badge')); }
 function abrirFormMenu() {
   const f = document.getElementById('fmenu'); if (!f) return;
-  f.classList.add('open');
+  f.classList.add('open'); pintarHoraPills();
   setTimeout(() => { try { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('mname')?.focus({ preventScroll: true }); } catch (e) {} }, 60);
 }
 function tf(id) {
@@ -3114,15 +3131,18 @@ async function renderGastos() {
   }
   const gAdminCtrls = document.getElementById('gastos-admin-controls');
   if (gAdminCtrls) gAdminCtrls.style.display = isAdmin() ? 'flex' : 'none';
+  // "Cobré la plata de todos" es para el mandi que juntó la guita; el admin cobra desde el Dashboard
+  const btnRec = document.getElementById('btn-recaudar');
+  if (btnRec) btnRec.style.display = isAdmin() ? 'none' : '';
   const btnCuentas = document.getElementById('btn-cuentas-toggle');
   if (btnCuentas) {
     if (S.cuentasAbiertas) {
-      btnCuentas.textContent = '🔓 Reabrir cuentas';
+      btnCuentas.textContent = '🔓 REABRIR CUENTAS';
       btnCuentas.style.borderColor = 'rgba(39,174,96,.4)';
       btnCuentas.style.color = 'var(--green)';
       btnCuentas.setAttribute('onclick', 'reabrirCuentas()');
     } else {
-      btnCuentas.textContent = '🔒 Cerrar cuentas';
+      btnCuentas.textContent = '🔒 CERRAR CUENTAS';
       btnCuentas.style.borderColor = 'rgba(245,197,24,.4)';
       btnCuentas.style.color = 'var(--fire)';
       btnCuentas.setAttribute('onclick', 'cerrarCuentasAll()');
@@ -4390,17 +4410,21 @@ async function addMenuItem() {
   const name=document.getElementById('mname').value.trim();
   const manualEmoji=document.getElementById('memoji').value.trim();
   const emoji = manualEmoji || autoEmoji(name);
+  const hora = normHora(document.getElementById('mhora')?.value || '') || null;
   if (!name) { toast('Escribí el nombre','var(--red)'); return; }
-  document.getElementById('mname').value=''; document.getElementById('memoji').value='';
+  document.getElementById('mname').value=''; document.getElementById('memoji').value=''; document.getElementById('mhora').value='';
   document.getElementById('fmenu')?.classList.remove('open');
   // Optimistic: mostrar inmediatamente
-  const tempItem = {id:'tmp_'+Date.now(), event_id:S.event.id, emoji, name, detail:`Sugerido por ${me}`, status:'confirmed'};
+  const tempItem = {id:'tmp_'+Date.now(), event_id:S.event.id, emoji, name, detail:`Sugerido por ${me}`, status:'confirmed', hora};
   S.menu.push(tempItem);
   renderMenu();
   toast('✅ Ítem agregado!');
   // Sincronizar en background
-  sb.from('menu_items').insert({event_id:S.event.id,emoji,name,detail:`Sugerido por ${me}`,status:'confirmed'})
-    .then(()=>fetchAll());
+  const fila = {event_id:S.event.id,emoji,name,detail:`Sugerido por ${me}`,status:'confirmed'};
+  sb.from('menu_items').insert(hora ? {...fila, hora} : fila).then(async ({ error }) => {
+    if (error && hora) { await sb.from('menu_items').insert(fila); if (isAdmin()) toast('⚠️ Falta la columna hora en menu_items', 'var(--ember)', 4000); }
+    fetchAll();
+  });
 }
 
 async function toggleMenuStatus(id,current) {
@@ -4420,20 +4444,92 @@ async function deleteMenuItem(id) {
   sb.from('menu_items').delete().eq('id',id).then(()=>fetchAll());
 }
 
+// ── MENÚ = CRONOGRAMA DEL ASADO ─────────────────────────────
+const HORAS_MENU = ['11:00','11:30','12:00','12:30','13:00','13:30','14:00','15:00','16:00'];
+function normHora(v) {
+  const m = String(v || '').trim().toLowerCase().replace(/\s|hs?$/g, '').match(/^(\d{1,2})(?:[:.h]?(\d{2}))?$/);
+  if (!m) return '';
+  const h = +m[1], mi = +(m[2] || 0);
+  return (h > 23 || mi > 59) ? '' : String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+}
+const horaMin = h => { const n = normHora(h); return n ? (+n.slice(0, 2)) * 60 + (+n.slice(3)) : null; };
+function pintarHoraPills() {
+  const box = document.getElementById('mhora-pills'); if (!box) return;
+  const act = document.getElementById('mhora').value;
+  const pill = (v, lb) => `<button type="button" onclick="document.getElementById('mhora').value='${v}';pintarHoraPills()" style="padding:6px 10px;border-radius:14px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid ${act === v ? 'var(--fire)' : 'var(--rim)'};background:${act === v ? 'rgba(245,197,24,.18)' : 'var(--ash)'};color:${act === v ? 'var(--fire)' : 'var(--text)'}">${lb}</button>`;
+  box.innerHTML = HORAS_MENU.map(h => pill(h, h)).join('') + pill('', 'SIN HORA');
+}
+function esDiaDelAsado() {
+  if (!S.event?.event_date) return false;
+  const h = ahoraAR();
+  return S.event.event_date === String(h.getDate()).padStart(2, '0') + '/' + String(h.getMonth() + 1).padStart(2, '0') + '/' + h.getFullYear();
+}
 function renderMenu() {
-  const el=document.getElementById('menulist');
-  if (!S.menu.length) { el.innerHTML='<div class="empty"><div class="em">🍽️</div>Menú vacío<br><button class="empty-btn" onclick="abrirFormMenu()">➕ Agregar al menú</button></div>'; return; }
-  el.innerHTML=S.menu.map(m=>`
-    <div class="mr">
-      <div class="ml">
-        <div class="mem">${m.emoji}</div>
-        <div><div class="mnm">${m.name.toUpperCase()}</div><div class="mdt">${m.detail.toUpperCase()}</div></div>
-      </div>
-      <div class="mright">
-        <span class="${m.status==='confirmed'?'tok':'tpn'}" onclick="toggleMenuStatus(${m.id},'${m.status}')">${m.status==='confirmed'?'✓ LISTO':'PENDIENTE'}</span>
-        ${isAdmin()?`<button style="background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px" onclick="deleteMenuItem(${m.id})">🗑</button>`:''}
-      </div>
-    </div>`).join('');
+  const el = document.getElementById('menulist');
+  if (!S.menu.length) { el.innerHTML = '<div class="empty"><div class="em">🔥</div>TODAVÍA NO HAY NADA EN LA PARRILLA<br><span style="font-size:11px">Sugerí qué se come y a qué hora sale</span><br><button class="empty-btn" onclick="abrirFormMenu()">➕ Agregar al menú</button></div>'; return; }
+  const conHora = S.menu.filter(m => horaMin(m.hora) !== null).sort((a, b) => horaMin(a.hora) - horaMin(b.hora));
+  const sinHora = S.menu.filter(m => horaMin(m.hora) === null);
+  // Día del asado: qué está en la parrilla ahora y qué sale después
+  let nowId = null, nextId = null, faltan = 0;
+  if (esDiaDelAsado() && conHora.length) {
+    const h = ahoraAR(), ahora = h.getHours() * 60 + h.getMinutes();
+    const pasados = conHora.filter(m => horaMin(m.hora) <= ahora);
+    const prox = conHora.find(m => horaMin(m.hora) > ahora);
+    if (pasados.length) nowId = pasados[pasados.length - 1].id;
+    if (prox) { nextId = prox.id; faltan = horaMin(prox.hora) - ahora; }
+  }
+  const fila = (m, i, arr) => {
+    const fuego = m.emoji === '🔥' || /fuego/i.test(m.name);
+    const badge = m.id === nowId ? '<span class="tl-tag" style="background:#ff6a00;color:#fff">🔥 AHORA</span>'
+      : m.id === nextId ? `<span class="tl-tag" style="background:rgba(245,197,24,.2);color:var(--fire)">SALE EN ${faltan >= 60 ? Math.floor(faltan / 60) + 'H ' + (faltan % 60 ? faltan % 60 + 'M' : '') : faltan + ' MIN'}</span>` : '';
+    const h = normHora(m.hora);
+    return `<div class="tl-row${m.id === nowId ? ' now' : ''}">
+      <div class="tl-h${h ? '' : ' sin'}" onclick="editarHoraMenu(${typeof m.id === 'number' ? m.id : `'${m.id}'`})">${h || '⏰<br>HORA'}</div>
+      <div class="tl-ax"><i></i></div>
+      <div class="tl-c"${fuego ? ' style="background:linear-gradient(90deg,rgba(255,106,0,.18),rgba(245,197,24,.08));border-color:rgba(255,106,0,.45)"' : ''}>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div style="font-size:24px;flex-shrink:0">${m.emoji}</div>
+          <div style="min-width:0"><div class="mnm" style="overflow:hidden;text-overflow:ellipsis">${m.name.toUpperCase()} ${badge}</div><div class="mdt" style="font-size:10px">${(m.detail || '').toUpperCase()}</div></div>
+        </div>
+        <div class="mright">
+          <span class="${m.status === 'confirmed' ? 'tok' : 'tpn'}" onclick="toggleMenuStatus(${m.id},'${m.status}')">${m.status === 'confirmed' ? '✓ LISTO' : 'PENDIENTE'}</span>
+          ${isAdmin() ? `<button style="background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px" onclick="deleteMenuItem(${m.id})">🗑</button>` : ''}
+        </div>
+      </div></div>`;
+  };
+  const dia = S.event?.event_date ? S.event.event_date.split('/').slice(0, 2).join('/') : '';
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px 6px">
+    <span style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted)">${esDiaDelAsado() ? '🔥 HOY · EN VIVO' : '⏰ CRONOGRAMA · ' + dia}</span>
+    ${isAdmin() && (sinHora.length || !S.menu.some(m => /fuego/i.test(m.name))) ? '<button onclick="autoHorariosMenu()" style="background:none;border:1px solid var(--rim);border-radius:10px;padding:3px 8px;font-size:10px;font-weight:800;color:var(--fire);cursor:pointer">⚡ ARMAR HORARIOS</button>' : ''}
+  </div><div class="tl">` + conHora.map(fila).join('') + '</div>';
+  if (sinHora.length) h += `<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);padding:10px 2px 2px">SIN HORARIO · TOCÁ ⏰ PARA PONERLE HORA</div><div class="tl">` + sinHora.map(fila).join('') + '</div>';
+  el.innerHTML = h;
+}
+async function editarHoraMenu(id) {
+  const m = S.menu.find(x => x.id === id); if (!m || String(id).startsWith('tmp_')) return;
+  const v = await showPrompt('', normHora(m.hora) || '', { title: '⏰ ¿A QUÉ HORA SALE? (VACÍO = SIN HORA)', icon: '⏰', placeholder: '12:30' });
+  if (v === null) return;
+  const h = normHora(v);
+  if (v.trim() && !h) { toast('Poné la hora así: 12:30', 'var(--red)'); return; }
+  m.hora = h || null; renderMenu();
+  const { error } = await sb.from('menu_items').update({ hora: h || null }).eq('id', id);
+  if (error) toast(isAdmin() ? '⚠️ Falta la columna hora en menu_items' : '❌ No se pudo guardar', 'var(--red)', 4000);
+}
+// Admin: pone horarios típicos a lo que no tiene y agrega "Prendemos el fuego" si falta
+async function autoHorariosMenu() {
+  const REGLAS = [[/chori|morci|provolet|salchich/i, '12:00'], [/achura|molleja|chinchu|ri[ñn]on/i, '12:30'], [/costill|vac[ií]o|asado|entra[ñn]a|matambre|bife|cerdo|lech[oó]n|pollo|carne|ojo de bife/i, '13:30'], [/ensalad|papa|verdur|pan\b/i, '13:30'], [/queso|dulce|postre|helado|flan|torta|fruta/i, '15:00'], [/caf[eé]|mate/i, '15:30']];
+  const cambios = S.menu.filter(m => !normHora(m.hora)).map(m => { const r = REGLAS.find(([re]) => re.test(m.name)); return r ? { m, h: r[1] } : null; }).filter(Boolean);
+  const faltaFuego = !S.menu.some(m => /fuego/i.test(m.name));
+  if (!cambios.length && !faltaFuego) { toast('Ya está todo con horario 👌'); return; }
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const resumen = '<div style="text-align:left;font-size:13px;line-height:1.7">' + (faltaFuego ? '<b>11:00</b> 🔥 PRENDEMOS EL FUEGO<br>' : '') + cambios.map(c => '<b>' + c.h + '</b> ' + esc(c.m.name.toUpperCase())).join('<br>') + '</div>';
+  if (!(await showConfirm(resumen, { title: '⚡ ¿ARMO ESTOS HORARIOS?', icon: '⏰', okText: 'DALE' }))) return;
+  let fallo = false;
+  for (const c of cambios) { const { error } = await sb.from('menu_items').update({ hora: c.h }).eq('id', c.m.id); if (error) fallo = true; }
+  if (faltaFuego) { const { error } = await sb.from('menu_items').insert({ event_id: S.event.id, emoji: '🔥', name: 'PRENDEMOS EL FUEGO', detail: 'Arranca el ritual', status: 'confirmed', hora: '11:00' }); if (error) fallo = true; }
+  if (fallo) toast('⚠️ Falta la columna hora en menu_items (corré el SQL)', 'var(--red)', 5000);
+  else toast('⏰ Cronograma armado');
+  await fetchAll(); renderMenu();
 }
 
 // ══ HEADER ════════════════════════════════════════
