@@ -2218,10 +2218,10 @@ function renderOvRoles() {
   const yo = S.participants.find(p => p.active && p.rol_asado && (p.name||'').toLowerCase() === (me||'').toLowerCase());
   if (!yo) return '';
   const sal = rolASaludo(yo.rol_asado);
-  return `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(245,197,24,.18),rgba(245,197,24,.05));border:2px solid rgba(245,197,24,.45);margin-bottom:10px">
-      <div style="font-size:32px">${sal.emoji}</div>
-      <div><div style="font-size:20px;font-weight:900;color:var(--fire);text-transform:uppercase;line-height:1.1">${rolHtml(sal.titulo)}</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:3px">${rolHtml(sal.sub)}</div></div>
+  return `<div style="display:flex;align-items:center;gap:8px;padding:2px 4px 8px;min-width:0">
+      <span style="font-size:20px">${sal.emoji}</span>
+      <span style="font-size:15px;font-weight:900;color:var(--fire);text-transform:uppercase;white-space:nowrap">${rolHtml(sal.titulo)}</span>
+      <span style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${rolHtml(sal.sub)}</span>
     </div>`;
 }
 
@@ -5756,12 +5756,12 @@ function renderOverview() {
     junta:      renderOvJunta()
   };
   const ORDEN = diff === 0
-    ? ['wrapped','junta','modoDia','roles','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
+    ? ['roles','wrapped','junta','modoDia','hero','encuesta','navidad','sorteo','musica','miEstado','tareas','asistencia','pendInv','banner','vac','sponsor','cumples','votos','calendario']      // día D: lo operativo
     : (diff !== null && diff > 0 && diff <= 7)
-    ? ['wrapped','junta','banner','hero','roles','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
+    ? ['roles','wrapped','junta','banner','hero','encuesta','navidad','sorteo','musica','miEstado','asistencia','tareas','vac','pendInv','sponsor','cumples','calendario','votos']                 // semana previa: confirmar y preparar
     : (diff !== null && diff < 0)
-    ? ['wrapped','junta','encuesta','hero','roles','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
-    : ['wrapped','junta','banner','encuesta','roles','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
+    ? ['roles','wrapped','junta','encuesta','hero','navidad','sorteo','musica','vac','sponsor','asistencia','pendInv','cumples','votos','calendario','banner','tareas','miEstado']                 // ya pasó: cierre y lo que viene
+    : ['roles','wrapped','junta','banner','encuesta','hero','asistencia','navidad','sponsor','sorteo','musica','vac','miEstado','calendario','cumples','pendInv','tareas','votos'];                 // lejos: calendario, cumples y votaciones
   // La música va en su propio contenedor: si se redibujara con el resto, cada actualización cortaría la canción.
   const iM = ORDEN.indexOf('musica');
   const render = ks => ks.map(k => bloques[k] || '').join('');
@@ -8333,12 +8333,10 @@ function renderOvWrapped() {
     return y === anio + 1 && parseFechaDDMMYYYY(e.event_date) < hoyTs;
   });
   if (yaHuboPrimero) return '';
-  return `<div onclick="abrirWrapped()" style="cursor:pointer;border-radius:16px;padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff8a00,#c0392b 55%,#5b2c83);color:#fff;box-shadow:0 6px 24px rgba(192,57,43,.35)">
-    <div style="font-size:40px">🎬</div>
-    <div style="flex:1"><div style="font-size:11px;letter-spacing:1.5px;font-weight:700;opacity:.85">YA ESTÁ DISPONIBLE</div>
-    <div style="font-size:19px;font-weight:900;line-height:1.1">TU ${anio} EN LA CALETA</div>
-    <div style="font-size:12px;opacity:.9;margin-top:3px">Asados, faltazos, plata y compras 👀</div></div>
-    <div style="font-size:26px">▶</div></div>`;
+  return `<div onclick="abrirWrapped()" style="cursor:pointer;border-radius:12px;padding:9px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#ff8a00,#c0392b 60%,#5b2c83);color:#fff">
+    <span style="font-size:20px">🎬</span>
+    <span style="flex:1;font-size:13px;font-weight:900;letter-spacing:.3px">TU ${anio} EN LA CALETA <span style="font-weight:600;opacity:.85;font-size:11px">· VER RESUMEN</span></span>
+    <span style="font-size:14px">▶</span></div>`;
 }
 
 // ══ JUNTA DIRECTIVA — "LA CALETA HOLDINGS, INC." ═══════════════════════════
@@ -8357,6 +8355,7 @@ let _jTemasNuevos = [];   // temas cargados en el form de convocatoria
 const jEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jMiembros = () => S.participants.filter(p => p.active && p.role !== 'invitado' && p.role !== 'pendiente').map(p => p.name).sort((a, b) => a.localeCompare(b, 'es'));
 const jYo = n => normNombre(n) === normNombre(me);
+const jHora = h => { const d = String(h || '').trim(); return /^\d{3,4}$/.test(d) ? d.padStart(4, '0').replace(/(\d\d)(\d\d)/, '$1:$2') : d; };
 
 async function cargarJunta() {
   try {
@@ -8407,19 +8406,19 @@ function renderOvJunta() {
   const votando = temas.find(t => t.estado === 'votando');
   const yaVote = votando && j.votos.some(v => v.tema_id === votando.id && jYo(v.nombre));
   let cta = '';
-  if (enCurso && !jPresente(j, me)) cta = `<button onclick="event.stopPropagation();juntaPresente()" style="width:100%;margin-top:10px;padding:11px;border:none;border-radius:12px;background:#d4af37;color:#0b1d3a;font-weight:900;font-size:13px;cursor:pointer">✋ DAR EL PRESENTE</button>`;
-  else if (votando && !yaVote) cta = `<div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(212,175,55,.18);border:1px solid #d4af37;font-size:12px;font-weight:800;color:#f5d76e;text-transform:uppercase">🗳️ EN VOTACIÓN: ${jEsc(votando.titulo)} — TOCÁ PARA VOTAR</div>`;
-  return `<div onclick="abrirJunta()" style="cursor:pointer;border-radius:16px;padding:14px 16px;margin-bottom:10px;background:linear-gradient(135deg,#0b1d3a,#1c2f55);border:2px solid #d4af37;color:#fff">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <div style="font-size:11px;letter-spacing:1.5px;font-weight:800;color:#d4af37">🏛️ JUNTA DIRECTIVA</div>
-      <div style="font-size:10px;font-weight:900;padding:3px 8px;border-radius:8px;${enCurso ? 'background:#c0392b;color:#fff' : 'background:rgba(212,175,55,.2);color:#f5d76e'}">${enCurso ? '🔴 EN SESIÓN' : '📜 CONVOCADA'}</div>
+  if (enCurso && !jPresente(j, me)) cta = `<button onclick="event.stopPropagation();juntaPresente()" style="width:100%;margin-top:8px;padding:8px;border:none;border-radius:12px;background:#d4af37;color:#0b1d3a;font-weight:900;font-size:13px;cursor:pointer">✋ DAR EL PRESENTE</button>`;
+  else if (votando && !yaVote) cta = `<div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(212,175,55,.18);border:1px solid #d4af37;font-size:12px;font-weight:800;color:#f5d76e;text-transform:uppercase">🗳️ EN VOTACIÓN: ${jEsc(votando.titulo)} — TOCÁ PARA VOTAR</div>`;
+  const fq = presentes.length >= q;
+  return `<div onclick="abrirJunta()" style="cursor:pointer;border-radius:12px;padding:9px 12px;margin-bottom:10px;background:linear-gradient(90deg,#0b1d3a,#1c2f55);border:1px solid #d4af37;color:#fff">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">🏛️</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:900;letter-spacing:.3px">JUNTA DIRECTIVA <span style="font-size:10px;font-weight:900;padding:1px 6px;border-radius:6px;margin-left:4px;${enCurso ? 'background:#c0392b' : 'background:rgba(212,175,55,.25);color:#f5d76e'}">${enCurso ? '🔴 EN SESIÓN' : 'CONVOCADA'}</span></div>
+        <div style="font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${jEsc((r.fecha || '').split('/').slice(0, 2).join('/'))}${r.hora ? ' · ' + jEsc(jHora(r.hora)) : ''} · ${temas.length} TEMA${temas.length === 1 ? '' : 'S'} · ${fq ? '✅ ' : ''}QUÓRUM ${presentes.length}/${q}</div>
+      </div>
+      <span style="font-size:14px;color:#d4af37">›</span>
     </div>
-    <div style="font-size:17px;font-weight:900;margin-top:6px;text-transform:uppercase;line-height:1.15">${jEsc(r.titulo)}</div>
-    <div style="font-size:12px;opacity:.8;margin-top:3px">📅 ${jEsc(r.fecha || '')}${r.hora ? ' · ' + jEsc(r.hora) : ''}${r.lugar ? ' · ' + jEsc(r.lugar) : ''} · ${temas.length} TEMA${temas.length === 1 ? '' : 'S'}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
-      <div style="flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden"><div style="height:100%;width:${pct}%;background:${presentes.length >= q ? '#2ecc71' : '#d4af37'}"></div></div>
-      <div style="font-size:11px;font-weight:800;white-space:nowrap">${presentes.length >= q ? '✅ QUÓRUM' : 'QUÓRUM'} ${presentes.length}/${q}</div>
-    </div>${cta}</div>`;
+    <div style="height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:7px"><div style="height:100%;width:${pct}%;background:${fq ? '#2ecc71' : '#d4af37'}"></div></div>${cta}</div>`;
 }
 
 // ── Modal ────────────────────────────────────────────────────────
@@ -8450,7 +8449,7 @@ function renderJunta() {
   let h = `<div style="border-radius:14px;padding:14px;background:linear-gradient(135deg,#0b1d3a,#1c2f55);border:1px solid #d4af37;color:#fff;margin-bottom:12px">
     <div style="font-size:10px;letter-spacing:2px;color:#d4af37;font-weight:800">LA CALETA HOLDINGS, INC. · BOARD OF DIRECTORS</div>
     <div style="font-size:18px;font-weight:900;margin-top:4px;text-transform:uppercase">${jEsc(r.titulo)}</div>
-    <div style="font-size:12px;opacity:.85;margin-top:4px">📅 ${jEsc(r.fecha || '')}${r.hora ? ' · 🕐 ' + jEsc(r.hora) : ''}${r.lugar ? ' · 📍 ' + jEsc(r.lugar) : ''}</div>
+    <div style="font-size:12px;opacity:.85;margin-top:4px">📅 ${jEsc(r.fecha || '')}${r.hora ? ' · 🕐 ' + jEsc(jHora(r.hora)) : ''}${r.lugar ? ' · 📍 ' + jEsc(r.lugar) : ''}</div>
     <div style="font-size:12px;margin-top:8px">👔 CHAIRMAN: <b>${jEsc((r.presidente || '').toUpperCase())}</b>${r.secretario ? ` · ✍️ SECRETARIO: <b>${jEsc(r.secretario.toUpperCase())}</b>` : ''}</div>
     <div style="margin-top:10px;display:inline-block;font-size:11px;font-weight:900;padding:4px 10px;border-radius:8px;${enCurso ? 'background:#c0392b' : 'background:rgba(212,175,55,.25);color:#f5d76e'}">${enCurso ? '🔴 SESIÓN EN CURSO' : '📜 CONVOCADA — AÚN NO INICIA'}</div>
   </div>`;
@@ -8699,7 +8698,7 @@ function jActaTexto(j) {
   L.push('🏛️ *LA CALETA HOLDINGS, INC.*');
   L.push('*ACTA DE REUNIÓN DE JUNTA DIRECTIVA*');
   L.push(r.titulo);
-  L.push(`📅 ${r.fecha || ''}${r.hora ? ' · ' + r.hora : ''}${r.lugar ? ' · ' + r.lugar : ''}`);
+  L.push(`📅 ${r.fecha || ''}${r.hora ? ' · ' + jHora(r.hora) : ''}${r.lugar ? ' · ' + r.lugar : ''}`);
   L.push(`👔 Chairman of the Board: ${r.presidente || '-'}${r.secretario ? ' · ✍️ Secretario: ' + r.secretario : ''}`);
   L.push('');
   L.push(`✋ Presentes (${presentes.length}/${total}): ${presentes.map(p => p.nombre).join(', ') || 'nadie'}`);
@@ -8742,7 +8741,7 @@ function juntaCompartirConvocatoria() {
   const j = S.junta; if (!j) return;
   const { r, temas } = j;
   const txt = ['🏛️ *LA CALETA HOLDINGS, INC.*', '*CONVOCATORIA A JUNTA DIRECTIVA*', r.titulo,
-    `📅 ${r.fecha || ''}${r.hora ? ' · 🕐 ' + r.hora : ''}${r.lugar ? ' · 📍 ' + r.lugar : ''}`,
+    `📅 ${r.fecha || ''}${r.hora ? ' · 🕐 ' + jHora(r.hora) : ''}${r.lugar ? ' · 📍 ' + r.lugar : ''}`,
     `Quórum requerido: ${r.quorum} miembros`, '', '*ORDEN DEL DÍA*',
     ...temas.map((t, i) => `${i + 1}. ${t.titulo}${t.mocion ? ' 🗳️' : ''}`), '',
     'Se ruega puntualidad. La inasistencia será registrada en actas. 🔨', '— El Chairman of the Board'].join('\n');
