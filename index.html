@@ -184,6 +184,9 @@
 [data-modo="claro"] #mas-menu, [data-modo="claro"] #user-menu { box-shadow: 0 8px 26px rgba(70,80,160,.22); }
 [data-modo="claro"] #login-screen { background: radial-gradient(ellipse at 50% 0%,rgba(91,184,232,.25) 0%,transparent 60%), var(--coal) !important; }
 [data-modo="claro"] input, [data-modo="claro"] select, [data-modo="claro"] textarea { color-scheme: light; }
+[data-modo="claro"] .wnote { background: #fff3f4 !important; border-color: rgba(114,47,55,.35) !important; }
+[data-modo="claro"] .wnote-t { color: #7a2f36 !important; }
+[data-modo="claro"] .wnote-t strong { color: #5c1f25 !important; }
 
 /* ── RESET ──────────────────────────────── */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -315,6 +318,15 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.panel.active{animation:none}.sk{animation:none}}
 
 /* ── COMPONENTES ────────────────── */
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;min-height:38px}
+.ph-t{font-family:var(--font-title);font-size:20px;letter-spacing:2px;color:var(--ember);white-space:nowrap}
+.ph-a{display:flex;gap:6px;flex-shrink:0}
+.ph-b{height:36px;padding:0 14px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--club1),var(--club2));color:#fff;font-family:var(--font-title);font-size:14px;letter-spacing:1.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+.ph-b2{height:36px;padding:0 12px;border:1px solid var(--rim);border-radius:10px;background:var(--smoke);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#panel-gastos .sg{grid-template-columns:repeat(4,1fr);gap:6px}
+#panel-gastos .sb{padding:8px 6px;text-align:center}
+#panel-gastos .sl{font-size:8px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel-gastos .sv{font-size:17px}
 .sh{font-family:var(--font-title);font-size:17px;letter-spacing:2px;color:var(--ember);margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .card{background:var(--smoke);border-radius:12px;border:1px solid var(--rim);overflow:hidden;margin-bottom:10px}
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px} @media(min-width:400px){.sg{gap:10px}} 
@@ -731,10 +743,11 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 
   <!-- GASTOS -->
   <div class="panel" id="panel-gastos">
+    <div class="ph"><div class="ph-t">💰 GASTOS</div><div class="ph-a"><button class="ph-b" onclick="tf('fexp')">+ CARGAR GASTO</button></div></div>
     <div id="pending-payments-block"></div>
     <div class="gastos-financiero">
       <div class="sg">
-        <div class="sb sbf"><div class="sl">TOTAL GASTADO</div><div class="sv cf" id="st">$0</div></div>
+        <div class="sb sbf"><div class="sl">TOTAL</div><div class="sv cf" id="st">$0</div></div>
         <div class="sb sbg"><div class="sl" id="spp-lbl">POR PERSONA</div><div class="sv cg" id="spp">$0</div></div>
         <div class="sb sbb">
           <div class="sl">Comensales</div>
@@ -750,11 +763,10 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
       <div style="font-size:12px;color:var(--muted);text-transform:uppercase">Cargá tu gasto tranquilo — el total, el reparto y quién debe qué se van a ver acá una vez que el admin cierre cuentas.</div>
       <div id="mis-gastos-oculto"></div>
     </div>
-    <button class="bta" onclick="tf('fexp')">+ CARGAR MI GASTO</button>
-    <button class="abtn" style="width:100%;margin-bottom:10px;border-color:rgba(245,197,24,.4);color:var(--fire)" onclick="abrirRecaudarBloque()">💰 Cobré la plata de todos</button>
+    <button class="ph-b2" style="width:100%;margin-bottom:10px;border-color:rgba(245,197,24,.45);color:var(--fire)" onclick="abrirRecaudarBloque()">💰 COBRÉ LA PLATA DE TODOS</button>
     <div id="gastos-admin-controls" style="display:none;gap:8px;margin:10px 0">
-      <button class="abtn" style="flex:1;border-color:rgba(39,174,96,.4);color:var(--green)" onclick="openModal('modal-cuentas')">📊 Dashboard de cobro</button>
-      <button class="abtn" style="flex:1;border-color:rgba(245,197,24,.4);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 Cerrar cuentas</button>
+      <button class="ph-b2" style="flex:1;border-color:rgba(39,174,96,.45);color:var(--green)" onclick="openModal('modal-cuentas')">📊 DASHBOARD DE COBRO</button>
+      <button class="ph-b2" style="flex:1;border-color:rgba(245,197,24,.45);color:var(--fire)" id="btn-cuentas-toggle" onclick="cerrarCuentasAll()">🔒 CERRAR CUENTAS</button>
     </div>
     <div class="fw" id="fexp">
       <label class="fl">Concepto</label>
@@ -785,15 +797,12 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
 
   <!-- TAREAS -->
   <div class="panel" id="panel-tareas">
+    <div class="ph"><div class="ph-t">📋 TAREAS</div><div class="ph-a"><button class="ph-b2" onclick="openBiblioteca()">📚 BIBLIOTECA</button><button class="ph-b" onclick="tf('ftask')">+ NUEVA</button></div></div>
     <!-- Banner cumpleaños del mes -->
     <div id="banner-cumples" style="display:none;margin:0 0 10px;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(245,197,24,.2)">
       <div style="background:linear-gradient(135deg,rgba(245,197,24,.18),rgba(245,197,24,.12));border:1px solid rgba(245,197,24,.35);border-radius:16px;padding:10px 12px">
         <div id="cumples-list"></div>
       </div>
-    </div>
-    <div style="display:flex;gap:8px;margin-bottom:8px">
-      <button class="bta" style="flex:1;margin-bottom:0" onclick="tf('ftask')">+ NUEVA TAREA</button>
-      <button class="bta" style="flex:1;margin-bottom:0;background:linear-gradient(135deg,rgba(46,134,222,.3),rgba(46,134,222,.15));border-color:rgba(46,134,222,.4)" onclick="openBiblioteca()">📚 BIBLIOTECA</button>
     </div>
     <div class="fw" id="ftask">
       <label class="fl">Ítem a comprar</label>
@@ -815,28 +824,28 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
         <button class="btg" onclick="tf('ftask')">✕</button>
       </div>
     </div>
-    <div class="sh">📋 Lista de compras</div>
     <div class="card" id="tasklist"><div class="empty"><div class="em">📋</div>Sin tareas</div></div>
   </div>
 
   <!-- MENÚ -->
   <div class="panel" id="panel-menu">
+    <div class="ph"><div class="ph-t">🍽️ MENÚ DEL DÍA</div><div class="ph-a"><button class="ph-b" onclick="abrirFormMenu()">+ SUGERIR</button></div></div>
     <div id="banner-cumples-menu" style="display:none;margin:0 0 10px;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(245,197,24,.2)">
       <div style="background:linear-gradient(135deg,rgba(245,197,24,.18),rgba(245,197,24,.12));border:1px solid rgba(245,197,24,.35);border-radius:16px;padding:10px 12px">
         <div id="cumples-list-menu"></div>
       </div>
     </div>
-    <div class="sh">🍽️ Menú del día</div>
-    <div class="card" id="menulist"></div>
-    <div class="div"></div>
-    <div class="sh">➕ Sugerir ítem</div>
-    <div style="background:var(--smoke);border:1px solid var(--rim);border-radius:12px;padding:12px">
+    <div class="fw" id="fmenu">
       <label class="fl">Plato / bebida</label>
       <input class="fi" id="mname" placeholder="ej: postre casero...">
       <label class="fl">Emoji</label>
       <input class="fi" id="memoji" placeholder="🍽️" style="max-width:74px;text-align:center">
-      <button class="btp" style="width:100%;margin-top:1px" onclick="addMenuItem()">AGREGAR AL MENÚ</button>
+      <div class="frow">
+        <button class="btp" onclick="addMenuItem()">AGREGAR AL MENÚ</button>
+        <button class="btg" onclick="tf('fmenu')">✕</button>
+      </div>
     </div>
+    <div class="card" id="menulist"></div>
   </div>
 
   <!-- CARNE -->
@@ -2805,6 +2814,11 @@ function toggleMas(e) { e?.stopPropagation(); document.getElementById('mas-menu'
 function cerrarMas() { document.getElementById('mas-menu')?.classList.remove('open'); }
 document.addEventListener('click', e => { if (!e.target.closest('#mas-menu') && !e.target.closest('#tab-mas')) cerrarMas(); });
 function actualizarPuntoMas() { document.getElementById('tab-mas')?.classList.toggle('dot', !!document.querySelector('#mas-menu .mention-badge')); }
+function abrirFormMenu() {
+  const f = document.getElementById('fmenu'); if (!f) return;
+  f.classList.add('open');
+  setTimeout(() => { try { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('mname')?.focus({ preventScroll: true }); } catch (e) {} }, 60);
+}
 function tf(id) {
   const el = document.getElementById(id); if (!el) return;
   el.classList.toggle('open');
@@ -4378,6 +4392,7 @@ async function addMenuItem() {
   const emoji = manualEmoji || autoEmoji(name);
   if (!name) { toast('Escribí el nombre','var(--red)'); return; }
   document.getElementById('mname').value=''; document.getElementById('memoji').value='';
+  document.getElementById('fmenu')?.classList.remove('open');
   // Optimistic: mostrar inmediatamente
   const tempItem = {id:'tmp_'+Date.now(), event_id:S.event.id, emoji, name, detail:`Sugerido por ${me}`, status:'confirmed'};
   S.menu.push(tempItem);
@@ -4407,7 +4422,7 @@ async function deleteMenuItem(id) {
 
 function renderMenu() {
   const el=document.getElementById('menulist');
-  if (!S.menu.length) { el.innerHTML='<div class="empty"><div class="em">🍽️</div>Menú vacío<br><button class="empty-btn" onclick="document.getElementById(\'mname\').scrollIntoView({behavior:\'smooth\',block:\'center\'});document.getElementById(\'mname\').focus()">➕ Agregar al menú</button></div>'; return; }
+  if (!S.menu.length) { el.innerHTML='<div class="empty"><div class="em">🍽️</div>Menú vacío<br><button class="empty-btn" onclick="abrirFormMenu()">➕ Agregar al menú</button></div>'; return; }
   el.innerHTML=S.menu.map(m=>`
     <div class="mr">
       <div class="ml">
