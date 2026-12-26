@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.70';
+  const APP_VERSION = '2.71';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -5268,7 +5268,7 @@ function renderOvCalendario(meses) {
     const realVan = p.esEste ? S.participants.filter(pt => pt.active && getRsvp(pt.name) === 'si') : [];
     const realPar = p.esEste && S.event?.tipo === 'familiar' ? realVan.filter(pt => getRsvpConPareja(pt.name)).length : 0;
     const vanTag = p.esEste
-      ? '<div onclick="openModal(\'modal-asistencia\')" style="font-size:11px;color:var(--green);margin-top:3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px">' + (realVan.length ? '✅ ' + realVan.length + ' van' + (realPar ? ' · 💑 ' + realPar + ' con pareja' : '') : '👥 Ver respuestas') + ' ›</div>'
+      ? ''   // el asado actual ya muestra la asistencia arriba
       : (totalResp > 0 || p.tipo !== 'normal') ? '<div onclick="abrirAsistenciaFecha(\'' + fechaISO + '\')" style="font-size:11px;color:var(--green);margin-top:3px;cursor:pointer;text-decoration:underline;text-underline-offset:2px">' + vanTxt + ' ›</div>' : '';
     const moverBtn = (isAdmin() && !p.esEste) ? '<button onclick="' + (p.sdId ? 'cambiarFechaEspecialCal(' + p.sdId + ')' : 'moverFechaCalendario(\'' + fechaISO + '\')') + '" title="Mover fecha" style="padding:6px 8px;border-radius:8px;border:1px solid var(--rim);background:none;color:var(--muted);font-size:13px;cursor:pointer;margin-left:6px">📅</button>' : '';
     const rsvpBtns = p.esEste ? '<div style="font-size:18px;margin-left:8px">🔥</div>'
