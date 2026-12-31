@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.72';
+  const APP_VERSION = '2.73';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -1449,19 +1449,20 @@ if (_loginTs && (Date.now() - _loginTs) > 24 * 60 * 60 * 1000) {
 (function(){
   const params = new URLSearchParams(window.location.search);
   const userParam = params.get('user');
-  if (userParam && userParam.trim()) {
+  if (userParam && userParam.trim() && !/[<>"'`&\\]/.test(userParam)) {
     const v = userParam.trim().replace(/\b\w/g, c => c.toUpperCase());
     localStorage.setItem('asado_user', v);
     localStorage.setItem('asado_login_ts', Date.now());
   }
 })();
 let me = localStorage.getItem('asado_user') || '';
+if (/[<>"`\\]/.test(me)) { localStorage.removeItem('asado_user'); me = ''; }
 let tmpl = 'convocatoria';
 
 // ── Normalización de nombres ───────────────────────────────────────────────
 // "hernan gomez" → "Hernan Gomez" | "SANDY" → "Sandy" | "raul OLIVA" → "Raul Oliva"
 function normalizarNombre(str) {
-  return str.trim()
+  return str.replace(/'/g, '’').replace(/[<>"`&\\]/g, '').trim()
     .toLowerCase()
     .split(/\s+/)
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
@@ -1470,7 +1471,7 @@ function normalizarNombre(str) {
 // Para COMPARAR nombres (no para mostrar): saca acentos, espacios y mayúsculas.
 // "Hernán" y "Hernan" deben matchear como la misma persona.
 function normNombre(s) {
-  return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  return (s||'').normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').trim().toLowerCase();
 }
 // "12/09/2026" → timestamp, para poder ordenar fechas de eventos
 function parseFechaDDMMYYYY(str) {
@@ -1973,6 +1974,7 @@ function logout(){
   openModal('modal-logout');
 }
 async function confirmarLogout(){
+  window._saliendo = true;
   closeModal('modal-logout');
   localStorage.removeItem('asado_admin_tok');
   try { await sbAdm?.auth.signOut({ scope: 'local' }); } catch (e) {}
@@ -2039,6 +2041,10 @@ async function loginAdmin() {
     }
   });
 }
+sbAdm?.auth.onAuthStateChange?.(ev => {
+  if (ev === 'SIGNED_OUT' && isAdmin() && document.getElementById('app')?.style.display === 'block' && !window._saliendo)
+    toast('🔐 Se venció tu sesión de admin: cerrá sesión y volvé a entrar', 'var(--red)', 8000);
+});
 async function cambiarClaveAdmin() {
   if (!isAdmin()) return;
   const ok = await pedirClaveUI({
@@ -2128,10 +2134,10 @@ async function saveEvent() {
   const newISO = rawDate.includes('-') ? rawDate : null;
   const plNuevo = document.getElementById('me-playlist').value.trim();
   if (plNuevo && !parseSpotify(plNuevo)) { toast('El link de Spotify no parece válido', 'var(--red)', 3500); return; }
-  await sb.from('events').update({title,event_date:date,time_range:time,location:loc,tipo}).eq('id',S.event.id);
+  await sbAdm.from('events').update({title,event_date:date,time_range:time,location:loc,tipo}).eq('id',S.event.id);
   let plError = false;
   if (plNuevo !== (S.event.playlist_url || '')) {
-    const { error: ePl } = await sb.from('events').update({ playlist_url: plNuevo || null }).eq('id', S.event.id);
+    const { error: ePl } = await sbAdm.from('events').update({ playlist_url: plNuevo || null }).eq('id', S.event.id);
     plError = !!ePl;
   }
   closeModal('modal-event');
@@ -2397,7 +2403,7 @@ async function saveEditParticipant() {
   }
   try {
     const oldP = S.participants.find(p=>p.id===id);
-    await sb.from('participants').update({name: newName, birthday: birthday||null}).eq('id', id);
+    await sbAdm.from('participants').update({name: newName, birthday: birthday||null}).eq('id', id);
     // Mail y teléfono van a la tabla privada. Si no se pudieron leer, no se tocan (para no pisarlos con vacío)
     let contactoErr = null;
     if (S.contactosOk) {
@@ -2406,7 +2412,7 @@ async function saveEditParticipant() {
     } else if (email || phone) contactoErr = { message: 'sin acceso a contactos' };
     // Rol aparte: si la columna no existe todavía, no rompe el resto del guardado
     const rol = document.getElementById('ep-rol').value.trim().toUpperCase();
-    const {error: rolErr} = await sb.from('participants').update({rol_asado: rol||null}).eq('id', id);
+    const {error: rolErr} = await sbAdm.from('participants').update({rol_asado: rol||null}).eq('id', id);
     if (rolErr) toast('⚠️ El rol no se guardó: falta la columna rol_asado en Supabase','var(--red)',5000);
     if (oldP && oldP.name !== newName) {
       await sb.from('tasks').update({assignee: newName}).ilike('assignee', oldP.name);
@@ -2425,7 +2431,7 @@ async function renameParticipant(id, newName) {
   if (!sbOk) return;
   try {
     // Renombrar en participants
-    await sb.from('participants').update({name: newName}).eq('id', id);
+    await sbAdm.from('participants').update({name: newName}).eq('id', id);
     // Renombrar en tasks y expenses
     const oldP = S.participants.find(p=>p.id===id);
     if (oldP) {
@@ -2439,14 +2445,14 @@ async function renameParticipant(id, newName) {
 }
 
 async function toggleParticipant(id, active) {
-  await sb.from('participants').update({active:!active}).eq('id',id);
+  await sbAdm.from('participants').update({active:!active}).eq('id',id);
   await fetchAll();
   renderParticipantsModal();
 }
 
 // ── Gestión de invitados pendientes ───────────────────────────────────────
 async function aceptarInvitado(id, nombre) {
-  await sb.from('participants').update({role:'invitado', active:true}).eq('id',id);
+  await sbAdm.from('participants').update({role:'invitado', active:true}).eq('id',id);
   await fetchAll();
   renderOverview();
   toast(`✅ ${nombre.toUpperCase()} aceptado como invitado`,'var(--green)');
@@ -2479,7 +2485,7 @@ async function crearInvitados() {
   if (yaExisten.length) { toast(`Ya existe: ${yaExisten.join(', ')}`, 'var(--red)'); return; }
   const vence = S.event?.event_date || null;
   const rows = nombres.map(name => ({ name, active:true, role:'invitado', rsvp:null, invited_by:me, invite_expires:vence }));
-  const {error} = await sb.from('participants').insert(rows);
+  const {error} = await sbAdm.from('participants').insert(rows);
   if (error) { toast('Error al guardar','var(--red)'); return; }
   inputs.forEach(i=>i.value='');
   document.querySelectorAll('.inv-nombre-input').forEach((inp,i)=>{ if(i>0) inp.parentElement.remove(); });
@@ -2541,8 +2547,8 @@ async function addParticipant() {
   const name = normalizarNombre(document.getElementById('new-part').value);
   if (!name) return;
   const exists=S.participants.find(p=>p.name.toLowerCase()===name.toLowerCase());
-  if (exists) { await sb.from('participants').update({active:true}).eq('id',exists.id); }
-  else         { await sb.from('participants').insert({name,active:true}); }
+  if (exists) { await sbAdm.from('participants').update({active:true}).eq('id',exists.id); }
+  else         { await sbAdm.from('participants').insert({name,active:true}); }
   document.getElementById('new-part').value='';
   await fetchAll();
   renderParticipantsModal();
@@ -2619,11 +2625,11 @@ async function createNewAsado() {
   if (!title||!date) { toast('Completá título y fecha','var(--red)'); return; }
   let copiadas = 0;
   // Archivar actual
-  await sb.from('events').update({archived:true}).eq('id',S.event.id);
+  await sbAdm.from('events').update({archived:true}).eq('id',S.event.id);
   window._cuentasAvisado = false;
   // El rsvp ya está en tabla separada por event_id, no hay que resetear nada
   // Crear nuevo
-  const {data} = await sb.from('events').insert({title,event_date:date,time_range:time,location:loc,creator:me,tipo}).select().single();
+  const {data} = await sbAdm.from('events').insert({title,event_date:date,time_range:time,location:loc,creator:me,tipo}).select().single();
   if (data) {
     // Copiar tareas marcadas como plantilla del evento anterior
     const templates = S.tasks.filter(t => t.is_template);
@@ -2668,9 +2674,9 @@ async function desarchivarAsado(id) {
   closeModal('modal-history');
   if (!(await showConfirm('¿Activar este asado? El actual quedará archivado.', { icon: '🤔' }))) { openModal('modal-history'); return; }
   // Archivar todos los activos primero
-  await sb.from('events').update({archived: true}).eq('archived', false);
+  await sbAdm.from('events').update({archived: true}).eq('archived', false);
   // Activar el seleccionado
-  await sb.from('events').update({archived: false}).eq('id', id);
+  await sbAdm.from('events').update({archived: false}).eq('id', id);
   await fetchAll();
   toast('✅ Asado activado!');
 }
@@ -3553,7 +3559,7 @@ function renderLockerAccessList() {
 async function toggleLockerAuth(name, nuevoValor) {
   const p = S.participants.find(x => x.name === name);
   if (!p) return;
-  await sb.from('participants').update({ locker_key_auth: nuevoValor }).eq('id', p.id);
+  await sbAdm.from('participants').update({ locker_key_auth: nuevoValor }).eq('id', p.id);
   p.locker_key_auth = nuevoValor; // actualizar en memoria para no esperar otro fetch
   renderLockerAccessList();
   const panelLocker = document.getElementById('panel-locker');
@@ -6834,7 +6840,8 @@ async function editarAliasParticipante(nombre) {
   const nuevo = await showPrompt('Alias de Mercado Pago de ' + nombre, actual, { title: 'ALIAS DE MP', placeholder: 'alias.mp' });
   openModal('modal-cuentas');
   if (nuevo === null) return;
-  await sb.from('participants').update({ mp_alias: nuevo.trim() }).eq('id', p.id);
+  const { data: okAl, error: errAl } = await sbAdm.from('participants').update({ mp_alias: nuevo.trim() }).eq('id', p.id).select('id');
+  if (errAl || !okAl?.length) { toast('❌ El alias no se guardó: ' + (errAl?.message || 'volvé a entrar como admin'), 'var(--red)', 6000); return; }
   if (p) p.mp_alias = nuevo.trim();
   toast('✅ Alias guardado', 'var(--green)');
   await renderCuentas();
@@ -7136,7 +7143,7 @@ async function ejecutarFusion() {
     // Reasignar gastos del otro al principal
     await sb.from('expenses').update({payer: principal}).ilike('payer', otro);
     // Desactivar el duplicado
-    await sb.from('participants').update({active: false}).ilike('name', otro);
+    await sbAdm.from('participants').update({active: false}).ilike('name', otro);
     await fetchAll();
     toast(`✅ "${normalizarNombre(otro)}" fusionado con "${normalizarNombre(principal)}"`);
     renderAsistencia();
@@ -9026,7 +9033,7 @@ async function elegirRecaudador() {
   openModal('modal-cuentas');
   if (!elegido) return;
   try {
-    const { error } = await sb.from('events').update({ recaudador: elegido }).eq('id', S.event.id);
+    const { error } = await sbAdm.from('events').update({ recaudador: elegido }).eq('id', S.event.id);
     if (error) throw error;
     await fetchAll();
     _cuentasPaso = 3;
