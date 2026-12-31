@@ -82,7 +82,7 @@
     return new Date(tieneOffset ? iso : iso + 'Z');
   }
 
-  const APP_VERSION = '2.73';
+  const APP_VERSION = '2.74';
   localStorage.setItem('asado_app_version', APP_VERSION);
 
   // Compara versiones tipo "2.18" vs "2.9" numéricamente (no como texto).
@@ -1148,7 +1148,7 @@ button,.tab,.mas-item,[onclick]{touch-action:manipulation}
     <div class="adm-sec">👥 La gente</div>
     <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>openModal('modal-participants'))"><span class="adm-ic">👥</span><span class="adm-lb">Participantes</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-asistencia'))"><span class="adm-ic">✅</span><span class="adm-lb">Asistencia</span></button><button class="adm-tile" onclick="admGo(()=>showTab('ws'))"><span class="adm-ic">📲</span><span class="adm-lb">WhatsApp</span></button></div>
     <div class="adm-sec">🎉 Extras</div>
-    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>abrirJunta())"><span class="adm-ic">🏛️</span><span class="adm-lb">Junta Directiva</span></button><button class="adm-tile" onclick="admGo(()=>openVotacionesAdmin())"><span class="adm-ic">🗳️</span><span class="adm-lb">Votaciones</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-sorteo'))"><span class="adm-ic">🎁</span><span class="adm-lb">Sorteo</span></button><button class="adm-tile" onclick="admGo(()=>openSponsorModal())"><span class="adm-ic">🏆</span><span class="adm-lb">Sponsors</span></button></div>
+    <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>abrirWrappedGrupal())"><span class="adm-ic">🎬</span><span class="adm-lb">Wrapped grupal</span></button><button class="adm-tile" onclick="admGo(()=>abrirJunta())"><span class="adm-ic">🏛️</span><span class="adm-lb">Junta Directiva</span></button><button class="adm-tile" onclick="admGo(()=>openVotacionesAdmin())"><span class="adm-ic">🗳️</span><span class="adm-lb">Votaciones</span></button><button class="adm-tile" onclick="admGo(()=>openModal('modal-sorteo'))"><span class="adm-ic">🎁</span><span class="adm-lb">Sorteo</span></button><button class="adm-tile" onclick="admGo(()=>openSponsorModal())"><span class="adm-ic">🏆</span><span class="adm-lb">Sponsors</span></button></div>
     <div class="adm-sec">🛠️ Sistema</div>
     <div class="adm-grid"><button class="adm-tile" onclick="admGo(()=>importarRespuestasCalendario())"><span class="adm-ic">📥</span><span class="adm-lb">Respuestas calendario</span></button><button class="adm-tile" onclick="admGo(()=>publicarVersion())"><span class="adm-ic">📡</span><span class="adm-lb">Publicar versión</span></button><button class="adm-tile" onclick="admGo(()=>cambiarClaveAdmin())"><span class="adm-ic">🔑</span><span class="adm-lb">Clave admin</span></button><button class="adm-tile danger" onclick="admGo(()=>forceLogoutAll())"><span class="adm-ic">🔐</span><span class="adm-lb">Cerrar sesiones</span></button></div>
   </div>
@@ -8429,6 +8429,247 @@ function renderOvWrapped() {
     <span style="font-size:20px">🎬</span>
     <span style="flex:1;font-size:13px;font-weight:900;letter-spacing:.3px">TU ${anio} EN LA CALETA <span style="font-weight:600;opacity:.85;font-size:11px">· VER RESUMEN</span></span>
     <span style="font-size:14px">▶</span></div>`;
+}
+
+// ══ WRAPPED GRUPAL — GIF ANIMADO PARA EL GRUPO (admin) ═════════════════════
+// Se arma en el celu del admin con los datos reales. Encoder GIF propio, sin librerías.
+async function calcularGrupal() {
+  const anio = wrappedAnio();
+  const hoy = ahoraAR(); hoy.setHours(23, 59, 59, 0);
+  const evs = (S.allEvents || []).filter(e => Number((e.event_date || '').split('/')[2]) === anio && parseFechaDDMMYYYY(e.event_date) <= hoy.getTime())
+    .sort((a, b) => parseFechaDDMMYYYY(a.event_date) - parseFechaDDMMYYYY(b.event_date));
+  if (!evs.length) return null;
+  const ids = evs.map(e => e.id);
+  const [exR, rsR] = await Promise.all([
+    sb.from('expenses').select('*').in('event_id', ids),
+    sb.from('rsvp').select('*').in('event_id', ids),
+  ]);
+  if (exR.error || rsR.error) throw exR.error || rsR.error;
+  const mandis = S.participants.filter(p => p.active && p.role !== 'invitado' && p.role !== 'pendiente');
+  const todos = {}; S.participants.forEach(p => { todos[normNombre(p.name)] = p.name; });
+  const primeros = {}; mandis.forEach(p => { const k = normNombre(p.name.split(' ')[0]); primeros[k] = (primeros[k] || 0) + 1; });
+  const corto = n => { const x = String(n || '').trim().split(/\s+/); return (x[0] + (primeros[normNombre(x[0])] > 1 && x[1] ? ' ' + x[1][0] + '.' : '')).toUpperCase(); };
+  const ult = {};   // respuesta más reciente de cada uno por asado
+  (rsR.data || []).forEach(r => {
+    const n = normNombre(r.participant_name); if (!todos[n]) return;
+    const k = r.event_id + '|' + n, prev = ult[k];
+    if (!prev || parseUTC(r.rsvp_at).getTime() >= parseUTC(prev.rsvp_at).getTime()) ult[k] = r;
+  });
+  const porEv = {}, porPer = {};
+  Object.entries(ult).forEach(([k, r]) => {
+    if (r.rsvp !== 'si') return;
+    const n = k.slice(k.indexOf('|') + 1);
+    porEv[r.event_id] = (porEv[r.event_id] || 0) + 1 + (r.con_pareja ? 1 : 0);
+    porPer[n] = (porPer[n] || 0) + 1;
+  });
+  const platos = Object.values(porEv).reduce((a, b) => a + b, 0);
+  const conDatos = Object.keys(porEv).length;
+  const record = evs.map(e => ({ e, n: porEv[e.id] || 0 })).sort((a, b) => b.n - a.n)[0];
+  const presentes = mandis.map(p => ({ n: corto(p.name), v: porPer[normNombre(p.name)] || 0 })).filter(x => x.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n, 'es'));
+  const gastos = exR.data || [], monto = g => parseFloat(g.amount) || 0;
+  const plata = {};
+  gastos.forEach(g => { const k = normNombre(g.payer); if (k) plata[k] = (plata[k] || 0) + monto(g); });
+  const podio = Object.entries(plata).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => corto(todos[x[0]] || x[0]));
+  const equipo = mandis.filter(p => p.rol_asado).map(p => ({ rol: String(p.rol_asado).toUpperCase(), n: corto(p.name) }))
+    .sort((a, b) => /SUPLENTE/.test(a.rol) - /SUPLENTE/.test(b.rol)).slice(0, 6);
+  return { anio, N: evs.length, desde: evs[0].event_date, hasta: evs[evs.length - 1].event_date, platos, prom: conDatos ? Math.round(platos / conDatos) : 0,
+    record, presentes, total: gastos.reduce((a, g) => a + monto(g), 0), tickets: gastos.length, podio, equipo };
+}
+
+const GW = 360, GH = 640, GFPS = 10;
+function escenasGrupal(d, escudo) {
+  const F = 'Bebas Neue, Impact, sans-serif', E = '"Noto Color Emoji", "Apple Color Emoji", sans-serif';
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const pop = x => { x = Math.min(1, Math.max(0, x)); return x === 0 ? 0 : 1 + 1.9 * Math.pow(x - 1, 3) + .9 * Math.pow(x - 1, 2); };
+  const txt = (c, s, y, size, color, o = {}) => {
+    const a = o.a === undefined ? 1 : o.a; if (a <= 0) return;
+    c.save(); c.globalAlpha = Math.min(1, a); c.fillStyle = color; c.textAlign = o.al || 'center'; c.textBaseline = 'middle';
+    const f = o.f || F; c.font = size + 'px ' + f;
+    const max = o.max || GW - 36; while (c.measureText(s).width > max && size > 10) { size--; c.font = size + 'px ' + f; }
+    c.translate(o.x === undefined ? GW / 2 : o.x, y); if (o.s !== undefined) c.scale(o.s, o.s); if (o.r) c.rotate(o.r);
+    c.fillText(s, 0, 0); c.restore();
+  };
+  const emo = (c, s, y, size, o = {}) => txt(c, s, y, size, '#fff', { f: E, ...o });
+  const caja = (c, x, y, w, h, color) => { c.fillStyle = color; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 12) : c.rect(x, y, w, h); c.fill(); };
+  const brasas = (c, t, col = '#ffb347') => { for (let i = 0; i < 16; i++) {
+    const p = ((i * .137 + t * (.10 + (i % 4) * .03)) % 1), x = (i * 97 % GW) + Math.sin(t * 2 + i) * 10, y = GH - p * GH;
+    c.globalAlpha = (1 - p) * .8; c.fillStyle = col; c.fillRect(x | 0, y | 0, 2 + i % 3, 2 + i % 3); } c.globalAlpha = 1; };
+  const fuegos = (c, t) => { [[80, 110, 0], [285, 90, .7], [180, 160, 1.4], [60, 210, 2.1], [300, 200, 2.7]].forEach(([x, y, d0], k) => {
+    const u = ((t - d0) % 3 + 3) % 3; if (t < d0 || u > 1.1) return;
+    const r = 60 * ease(u / 1.1); c.globalAlpha = 1 - u / 1.1; c.fillStyle = ['#ffd400', '#ff6b6b', '#7dffa1', '#6bc7ff', '#ffb347'][k];
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; c.fillRect(x + Math.cos(a) * r - 2, y + Math.sin(a) * r + u * u * 14 - 2, 4, 4); if (i % 2) c.fillRect(x + Math.cos(a) * r * .6 - 1, y + Math.sin(a) * r * .6 + u * u * 10 - 1, 3, 3); }
+    c.globalAlpha = 1; }); };
+  const num = n => Math.round(n).toLocaleString('es-AR');
+  const dm = f => (f || '').split('/').slice(0, 2).join('/');
+  const esc = [];
+
+  esc.push({ dur: 2.8, bg: ['#ff8a00', '#c0392b', '#3a0d0d'], draw(c, t) {
+    brasas(c, t);
+    if (escudo) { const s = 170 * pop(t / .6); if (s > 0) c.drawImage(escudo, GW / 2 - s / 2, 190 - s / 2, s, s); }
+    txt(c, 'LA CALETA', 330, 64, '#fff', { a: ease((t - .4) / .4) });
+    txt(c, String(d.anio), 420, 130, '#ffd400', { s: pop((t - .7) / .5) });
+    txt(c, 'EL AÑO DE LOS MANDIS', 510, 30, '#fff', { a: ease((t - 1.1) / .4) });
+  } });
+  esc.push({ dur: 2.8, bg: ['#1e8f4e', '#0b4d2a', '#04160c'], draw(c, t) {
+    brasas(c, t, '#ffd400');
+    emo(c, '🥩', 140, 90, { s: pop(t / .5), r: Math.sin(t * 4) * .08 });
+    txt(c, d.N === 1 ? 'PRENDIMOS EL FUEGO' : 'PRENDIMOS EL FUEGO', 235, 34, '#fff', { a: ease((t - .2) / .4) });
+    txt(c, num(d.N * ease((t - .3) / .8)), 345, 190, '#ffd400');
+    txt(c, d.N === 1 ? 'VEZ' : 'VECES', 455, 54, '#fff', { a: ease((t - .5) / .4) });
+    if (d.N > 1) txt(c, 'DEL ' + dm(d.desde) + ' AL ' + dm(d.hasta), 520, 28, '#bfe8cf', { a: ease((t - 1) / .4) });
+  } });
+  if (d.platos) esc.push({ dur: 3.2, bg: ['#5b2c83', '#2c1145', '#0e0517'], draw(c, t) {
+    brasas(c, t, '#d9a6ff');
+    emo(c, '🍽️', 120, 80, { s: pop(t / .5) });
+    txt(c, num(d.platos * ease((t - .2) / .9)), 240, 130, '#ffd400');
+    txt(c, 'PLATOS SERVIDOS', 325, 42, '#fff', { a: ease((t - .4) / .4) });
+    if (d.prom) txt(c, 'UNOS ' + d.prom + ' POR ASADO', 370, 26, '#d9c2ee', { a: ease((t - .7) / .4) });
+    if (d.record?.n) { const a = ease((t - 1.1) / .4); c.globalAlpha = a; caja(c, 30, 425, GW - 60, 120, 'rgba(255,255,255,.12)'); c.globalAlpha = 1;
+      txt(c, 'LA MESA MÁS LARGA', 455, 26, '#ffd400', { a }); txt(c, d.record.n + ' PERSONAS', 490, 42, '#fff', { a, max: GW - 90 });
+      txt(c, (d.record.e.title || 'ASADO').toUpperCase() + ' · ' + dm(d.record.e.event_date), 526, 20, '#d9c2ee', { a, max: GW - 90 }); }
+  } });
+  if (d.presentes.length) esc.push({ dur: 3.6, bg: ['#0f6e8c', '#083a4d', '#02121a'], draw(c, t) {
+    brasas(c, t, '#6bc7ff');
+    emo(c, '🏅', 90, 64, { s: pop(t / .5) });
+    txt(c, 'SIEMPRE LISTOS', 155, 50, '#fff', { a: ease((t - .1) / .4) });
+    txt(c, 'LOS QUE MÁS VINIERON', 195, 24, '#a9dcee', { a: ease((t - .2) / .4) });
+    d.presentes.slice(0, 6).forEach((p, i) => { const k = ease((t - .4 - i * .16) / .4); if (k <= 0) return; const y = 235 + i * 55, x = 24 + (1 - k) * -GW;
+      caja(c, x, y, GW - 48, 46, 'rgba(255,255,255,.10)'); caja(c, x, y, Math.max(24, (GW - 48) * p.v / Math.max(d.N, 1) * ease((t - .7 - i * .16) / .6)), 46, 'rgba(255,212,0,.30)');
+      txt(c, p.n, y + 25, 28, '#fff', { al: 'left', x: x + 14, max: 200 }); txt(c, p.v + '/' + d.N, y + 25, 28, '#ffd400', { al: 'right', x: x + GW - 62 }); });
+    if (d.presentes.length > 6) txt(c, 'Y ' + (d.presentes.length - 6) + ' MANDIS MÁS QUE LA BANCARON', 588, 22, '#a9dcee', { a: ease((t - 1.6) / .4) });
+  } });
+  if (d.total) esc.push({ dur: 3.2, bg: ['#d4a017', '#8a5a00', '#241500'], draw(c, t) {
+    brasas(c, t);
+    emo(c, '💸', 110, 80, { s: pop(t / .5), r: Math.sin(t * 5) * .1 });
+    txt(c, 'NOS MORFAMOS', 195, 42, '#fff', { a: ease((t - .1) / .4) });
+    txt(c, '$' + num(d.total * ease((t - .2) / 1)), 265, 84, '#fff');
+    txt(c, 'EN ' + d.tickets + (d.tickets === 1 ? ' COMPRA' : ' COMPRAS'), 325, 28, '#ffe39a', { a: ease((t - .5) / .4) });
+    if (d.podio.length) txt(c, 'LOS QUE MÁS PUSIERON', 390, 26, '#ffd400', { a: ease((t - 1) / .4) });
+    d.podio.forEach((n, i) => { const k = ease((t - 1.1 - i * .2) / .4); if (k <= 0) return; const y = 435 + i * 50;
+      emo(c, ['🥇', '🥈', '🥉'][i], y, 30, { x: 90, a: k }); txt(c, n, y + 2, 38, '#fff', { al: 'left', x: 120, a: k, max: 200 }); });
+  } });
+  if (d.equipo.length) esc.push({ dur: 3.4, bg: ['#c0392b', '#5a0f0f', '#120303'], draw(c, t) {
+    brasas(c, t);
+    txt(c, 'GRACIAS AL EQUIPO', 95, 48, '#ffd400', { s: pop(t / .5) });
+    txt(c, 'SIN USTEDES NO HAY BRASA', 140, 24, '#f3c1b8', { a: ease((t - .2) / .4) });
+    d.equipo.forEach((p, i) => { const k = ease((t - .3 - i * .17) / .4); if (k <= 0) return; const y = 180 + i * 66; c.globalAlpha = k; caja(c, 28, y, GW - 56, 56, 'rgba(255,255,255,.12)'); c.globalAlpha = 1;
+      txt(c, p.n, y + 21, 30, '#fff', { a: k, max: GW - 80 }); txt(c, p.rol, y + 44, 18, '#ffd400', { a: k, max: GW - 80, f: F + ', ' + E }); });
+  } });
+  esc.push({ dur: 4.8, bg: ['#1b2a6b', '#0d1440', '#04061a'], draw(c, t) {
+    fuegos(c, t - .6);
+    const k = ease(t / .6), g = t < .6 ? 0 : Math.sin((t - .6) * 5) * Math.max(0, 1 - (t - .6) / 1.2) * .12;
+    emo(c, '🍷', 265, 110, { x: GW / 2 - 40 - (1 - k) * 160, r: .28 * k + g }); 
+    c.save(); c.translate(GW, 0); c.scale(-1, 1); emo(c, '🍷', 265, 110, { x: GW / 2 - 40 - (1 - k) * 160, r: .28 * k + g }); c.restore();
+    if (t > .6 && t < 1.3) { const u = (t - .6) / .7; c.globalAlpha = 1 - u; c.fillStyle = '#ffd400'; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; c.fillRect(GW / 2 + Math.cos(a) * 60 * u - 2, 215 + Math.sin(a) * 60 * u - 2, 5, 5); } c.globalAlpha = 1; }
+    txt(c, '¡SALUD, MANDIS!', 385, 58, '#fff', { s: pop((t - .7) / .5) });
+    txt(c, 'POR UN', 440, 26, '#b9c4ff', { a: ease((t - 1.2) / .4) });
+    txt(c, String(d.anio + 1), 505, 116, '#ffd400', { s: pop((t - 1.4) / .5) });
+    txt(c, 'CON MUCHOS ASADOS', 573, 38, '#fff', { a: ease((t - 1.9) / .4) });
+    emo(c, '🔥🥩🔥', 612, 24, { a: ease((t - 2.2) / .4) });
+  } });
+  return esc;
+}
+
+// ── GIF: paleta por escena (median cut), tramado ordenado y solo los píxeles que cambian ──
+function _gifPaleta(datas) {
+  const h = new Map();
+  datas.forEach(px => { for (let i = 0; i < px.length; i += 8) { const k = (px[i] >> 3) << 10 | (px[i + 1] >> 3) << 5 | px[i + 2] >> 3; h.set(k, (h.get(k) || 0) + 1); } });
+  const ch = (k, s) => (k >> s) & 31;
+  const info = l => { let best = 0, r = -1, n = 0; [10, 5, 0].forEach(s => { let a = 31, b = 0; l.forEach(x => { const v = ch(x[0], s); if (v < a) a = v; if (v > b) b = v; }); if (b - a > r) { r = b - a; best = s; } }); l.forEach(x => { n += x[1]; }); return { l, s: best, r, n }; };
+  let cj = [info([...h])];
+  while (cj.length < 255) {
+    let bi = -1, bv = 0; cj.forEach((c, i) => { const v = c.r * Math.sqrt(c.n); if (c.r > 0 && v > bv) { bv = v; bi = i; } });
+    if (bi < 0) break;
+    const c = cj[bi]; c.l.sort((a, b) => ch(a[0], c.s) - ch(b[0], c.s));
+    let ac = 0, m = 0; while (m < c.l.length - 1 && ac + c.l[m][1] <= c.n / 2) ac += c.l[m++][1];
+    m = Math.max(1, m); cj.splice(bi, 1, info(c.l.slice(0, m)), info(c.l.slice(m)));
+  }
+  const pal = cj.map(c => [10, 5, 0].map(s => { let a = 0; c.l.forEach(x => { a += (ch(x[0], s) * 255 / 31) * x[1]; }); return Math.round(a / c.n); }));
+  const lut = new Int16Array(32768).fill(-1);
+  return { pal, idx(k) { let v = lut[k]; if (v >= 0) return v; const r = ch(k, 10) * 8.226, g = ch(k, 5) * 8.226, b = ch(k, 0) * 8.226; let bd = 1e9; for (let i = 0; i < pal.length; i++) { const p = pal[i], d = 2 * (p[0] - r) ** 2 + 4 * (p[1] - g) ** 2 + 3 * (p[2] - b) ** 2; if (d < bd) { bd = d; v = i; } } return lut[k] = v; } };
+}
+function _gifLZW(out, px) {
+  out.push(8); let blk = [], acc = 0, nb = 0;
+  const byte = b => { blk.push(b); if (blk.length === 255) { out.push(255, ...blk); blk = []; } };
+  const emit = (c, sz) => { acc |= c << nb; nb += sz; while (nb >= 8) { byte(acc & 255); acc >>>= 8; nb -= 8; } };
+  let dic = new Map(), sz = 9, next = 258; emit(256, sz); let cur = px[0];
+  for (let i = 1; i < px.length; i++) {
+    const k = cur << 8 | px[i], f = dic.get(k);
+    if (f !== undefined) { cur = f; continue; }
+    emit(cur, sz);
+    if (next < 4096) { if (next === 1 << sz) sz++; dic.set(k, next++); } else { emit(256, sz); dic = new Map(); sz = 9; next = 258; }
+    cur = px[i];
+  }
+  emit(cur, sz); if (next === 1 << sz && sz < 12) sz++; emit(257, sz); if (nb) byte(acc & 255);
+  if (blk.length) out.push(blk.length, ...blk); out.push(0);
+}
+async function generarGifGrupal(d, avance) {
+  const w16 = (o, v) => o.push(v & 255, v >> 8 & 255);
+  try { await Promise.all([document.fonts.load('40px "Bebas Neue"'), new Promise(r => setTimeout(r, 50))]); } catch (e) {}
+  const escudo = await new Promise(r => { if (typeof ESCUDO === 'undefined') return r(null); const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = ESCUDO; });
+  const esc = escenasGrupal(d, escudo), cv = document.createElement('canvas'); cv.width = GW; cv.height = GH;
+  const c = cv.getContext('2d', { willReadFrequently: true });
+  const pinta = (e, t) => { const g = c.createLinearGradient(0, 0, GW * .4, GH); g.addColorStop(0, e.bg[0]); g.addColorStop(.6, e.bg[1]); g.addColorStop(1, e.bg[2]); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(0, 0, GW, GH); e.draw(c, t); c.globalAlpha = 1; return c.getImageData(0, 0, GW, GH).data; };
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(x => (x - 7.5) / 2);
+  const partes = []; let out = [71, 73, 70, 56, 57, 97]; w16(out, GW); w16(out, GH); out.push(0x70, 0, 0);
+  out.push(0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(x => x.charCodeAt(0)), 3, 1, 0, 0, 0);
+  const tot = esc.reduce((a, e) => a + Math.round(e.dur * GFPS), 0); let hechos = 0;
+  for (const e of esc) {
+    const n = Math.round(e.dur * GFPS), pal = _gifPaleta([.25, .6, 1].map(x => pinta(e, e.dur * x))); let prev = null;
+    for (let f = 0; f < n; f++) {
+      const px = pinta(e, (f + 1) / GFPS), q = new Uint8Array(GW * GH);
+      let x0 = GW, x1 = -1, y0 = GH, y1 = -1;
+      for (let y = 0, i = 0, j = 0; y < GH; y++) for (let x = 0; x < GW; x++, i += 4, j++) {
+        const b = B[(y & 3) << 2 | x & 3], cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+        q[j] = pal.idx((cl(px[i] + b) >> 3) << 10 | (cl(px[i + 1] + b) >> 3) << 5 | cl(px[i + 2] + b) >> 3);
+        if (!prev || q[j] !== prev[j]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) { x0 = x1 = y0 = y1 = 0; }
+      const W = x1 - x0 + 1, H = y1 - y0 + 1, sub = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const j = (y + y0) * GW + x + x0; sub[y * W + x] = prev && q[j] === prev[j] ? 255 : q[j]; }
+      out.push(0x21, 0xF9, 4, 4 | (prev ? 1 : 0)); w16(out, 100 / GFPS); out.push(255, 0, 0x2C); w16(out, x0); w16(out, y0); w16(out, W); w16(out, H); out.push(0x87);
+      for (let i = 0; i < 256; i++) out.push(...(pal.pal[i] || [0, 0, 0]));
+      _gifLZW(out, sub); partes.push(new Uint8Array(out)); out = []; prev = q; hechos++;
+      if (hechos % 4 === 0) { avance?.(hechos / tot); await new Promise(r => setTimeout(r, 0)); }
+    }
+  }
+  partes.push(new Uint8Array([0x3B]));
+  return new Blob(partes, { type: 'image/gif' });
+}
+
+let _gifGrupal = null;
+async function abrirWrappedGrupal() {
+  if (!isAdmin() || document.getElementById('grupal-ov')) return;
+  const ov = document.createElement('div'); ov.id = 'grupal-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(6,8,14,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';
+  const cerrarBtn = '<button onclick="cerrarWrappedGrupal()" style="background:none;border:none;color:#b8bfcc;font-size:13px;font-weight:700;padding:10px;cursor:pointer">CERRAR</button>';
+  ov.innerHTML = '<div style="font-size:54px">🎬</div><div style="font-weight:900;font-size:18px">ARMANDO EL WRAPPED DEL GRUPO</div><div style="width:220px;height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden"><div id="grupal-bar" style="height:100%;width:0;background:#ffd400"></div></div><div style="font-size:12px;opacity:.7">NO CIERRES LA APP</div>' + cerrarBtn;
+  document.body.appendChild(ov);
+  try {
+    const d = await calcularGrupal();
+    if (!ov.isConnected) return;
+    if (!d) { ov.remove(); toast('Todavía no hay asados este año', 'var(--red)'); return; }
+    const blob = await generarGifGrupal(d, p => { const b = document.getElementById('grupal-bar'); if (b) b.style.width = Math.round(p * 100) + '%'; });
+    if (!ov.isConnected) return;
+    const url = URL.createObjectURL(blob);
+    _gifGrupal = { url, file: new File([blob], 'la-caleta-' + d.anio + '.gif', { type: 'image/gif' }) };
+    ov.innerHTML = '<img id="grupal-img" src="' + url + '" alt="Wrapped del grupo" style="max-height:68vh;max-width:88vw;border-radius:16px">' +
+      '<button onclick="compartirGrupal()" style="padding:14px 24px;border:none;border-radius:24px;background:#25d366;color:#04260f;font-size:15px;font-weight:900;cursor:pointer">📲 MANDAR AL GRUPO</button>' +
+      '<div style="display:flex;gap:10px"><button onclick="descargarGrupal()" style="background:none;border:none;color:#fff;font-size:13px;font-weight:700;padding:10px;cursor:pointer">⬇️ DESCARGAR</button>' + cerrarBtn + '</div>';
+  } catch (e) { console.error(e); ov.remove(); toast('❌ No se pudo armar el GIF: ' + (e.message || e), 'var(--red)', 6000); }
+}
+function cerrarWrappedGrupal() { document.getElementById('grupal-ov')?.remove(); if (_gifGrupal) URL.revokeObjectURL(_gifGrupal.url); _gifGrupal = null; }
+function descargarGrupal() {
+  if (!_gifGrupal) return;
+  const a = document.createElement('a'); a.href = _gifGrupal.url; a.download = _gifGrupal.file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast('⬇️ GIF descargado: mandalo desde WhatsApp', 'var(--green)', 5000);
+}
+async function compartirGrupal() {
+  if (!_gifGrupal) return;
+  try {
+    if (navigator.canShare?.({ files: [_gifGrupal.file] })) { await navigator.share({ files: [_gifGrupal.file] }); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  descargarGrupal();
 }
 
 // ══ JUNTA DIRECTIVA — "LA CALETA HOLDINGS, INC." ═══════════════════════════
